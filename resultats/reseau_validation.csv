@@ -1,0 +1,5 @@
+jeu,modele,val_rmse,val_score_nasa,val_n
+FD001,reseau,16.05,2933.14,500
+FD002,reseau,19.48,14881.79,1300
+FD003,reseau,15.02,2192.74,500
+FD004,reseau,17.40,12544.53,1245
