@@ -1,0 +1,10 @@
+scenario,rmse_moyen,rmse_pire,trop_optimiste_20
+normal,13.156,13.156,0.090
+"normal, modèle entraîné aux pannes",13.091,13.091,0.084
+"bruit ajouté (0,5 écart-type)",15.617,15.617,0.102
+capteur bloqué,14.712,15.791,0.129
+capteur décalé d'un écart-type,13.416,13.975,0.082
+"panne détectée, capteur neutralisé",14.353,15.444,0.118
+"panne détectée, modèle entraîné aux pannes",13.775,14.781,0.101
+nouveau type de panne (FD003),19.944,19.944,0.214
+nouvelles conditions de vol (FD002),38.436,38.436,0.424

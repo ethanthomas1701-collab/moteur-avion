@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from moteur import donnees, evaluation, variables
+from moteur import donnees, evaluation, explication, incertitude, variables
 
 
 def faux_parc(durees=(40, 60)):
@@ -53,3 +53,22 @@ def test_fenetres_finissent_au_vol_courant():
     parc = faux_parc((40,))
     x = reseau.fenetres(parc[["moteur", "vol", "s21"]])
     assert x.shape == (40, 1, 30) and x[9, 0, -1] == 10 and x[9, 0, 0] == 1
+
+
+def test_fourchette_couvre_la_part_annoncee():
+    rng = np.random.default_rng(0)
+    vrai = rng.normal(60, 10, 2000)
+    bas, haut = np.full(2000, 55.0), np.full(2000, 65.0)
+    marge = incertitude.correction(bas, haut, vrai)
+    couvert = incertitude.mesurer(vrai, bas - marge, haut + marge)["couverture"]
+    assert 0.79 < couvert < 0.82
+
+
+def test_contributions_regroupees_par_capteur():
+    g = explication.regrouper(np.array([[1.0, 2.0, 3.0, 4.0]]), ["vol", "s2", "s2_moy", "s2_pente"])
+    assert g.loc[0, "age"] == 1 and g.loc[0, "s2"] == 9
+
+
+def test_capteur_fige_garde_sa_premiere_mesure():
+    from moteur import robustesse
+    assert robustesse.figer(faux_parc(), "s21")["s21"].eq(1.0).all()

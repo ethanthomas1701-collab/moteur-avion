@@ -7,7 +7,7 @@ Le seuil est choisi sur les prédictions de validation (moteurs d'entraînement)
 """
 import pandas as pd
 
-from . import donnees, evaluation, modeles
+from . import donnees, evaluation, incertitude, modeles
 
 DELAI = 10
 SEUILS = range(5, 81, 5)
@@ -28,10 +28,12 @@ def simuler(train: pd.DataFrame, pred, seuil: float, rapport: float) -> dict:
 
 def main() -> None:
     train, _, _ = donnees.charger("FD001")
-    pred = modeles.validation("boosting", train, "FD001")
-    tableau = pd.DataFrame([simuler(train, pred, s, r) for r in RAPPORTS for s in SEUILS])
+    regles = {"estimation": modeles.validation("boosting", train, "FD001"),
+              "borne basse": incertitude.validation_calibree(train, "FD001")[0]}
+    tableau = pd.DataFrame([{"regle": nom} | simuler(train, pred, s, r)
+                            for nom, pred in regles.items() for r in RAPPORTS for s in SEUILS])
     tableau.to_csv(donnees.RESULTATS / "decision.csv", index=False, float_format="%.3f")
-    print(tableau.loc[tableau.groupby("rapport").cout_moyen.idxmin()].to_string(index=False))
+    print(tableau.loc[tableau.groupby(["rapport", "regle"]).cout_moyen.idxmin()].to_string(index=False))
 
 
 if __name__ == "__main__":

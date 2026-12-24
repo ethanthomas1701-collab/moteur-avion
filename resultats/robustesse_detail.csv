@@ -1,0 +1,62 @@
+scenario,capteur,rmse,biais,trop_optimiste_20
+normal,,13.156,1.857,0.090
+"normal, modèle entraîné aux pannes",,13.091,1.139,0.084
+"bruit ajouté (0,5 écart-type)",,15.617,0.690,0.102
+capteur bloqué,s2,14.520,4.255,0.110
+capteur décalé d'un écart-type,s2,13.739,-1.411,0.060
+"panne détectée, capteur neutralisé",s2,14.534,4.620,0.118
+"panne détectée, modèle entraîné aux pannes",s2,13.710,2.195,0.100
+capteur bloqué,s3,15.063,4.930,0.132
+capteur décalé d'un écart-type,s3,13.941,-2.627,0.050
+"panne détectée, capteur neutralisé",s3,14.783,4.999,0.126
+"panne détectée, modèle entraîné aux pannes",s3,13.549,2.875,0.098
+capteur bloqué,s4,14.973,6.081,0.132
+capteur décalé d'un écart-type,s4,13.325,-1.028,0.066
+"panne détectée, capteur neutralisé",s4,15.087,6.054,0.138
+"panne détectée, modèle entraîné aux pannes",s4,13.977,4.290,0.106
+capteur bloqué,s7,14.529,5.352,0.114
+capteur décalé d'un écart-type,s7,13.658,3.553,0.110
+"panne détectée, capteur neutralisé",s7,14.103,3.719,0.110
+"panne détectée, modèle entraîné aux pannes",s7,13.598,1.197,0.080
+capteur bloqué,s8,14.243,3.715,0.126
+capteur décalé d'un écart-type,s8,13.294,2.115,0.096
+"panne détectée, capteur neutralisé",s8,13.919,2.992,0.112
+"panne détectée, modèle entraîné aux pannes",s8,13.483,2.288,0.094
+capteur bloqué,s9,14.428,3.636,0.132
+capteur décalé d'un écart-type,s9,13.146,-1.794,0.054
+"panne détectée, capteur neutralisé",s9,14.252,2.900,0.122
+"panne détectée, modèle entraîné aux pannes",s9,13.592,2.347,0.108
+capteur bloqué,s11,15.791,6.748,0.156
+capteur décalé d'un écart-type,s11,12.929,0.476,0.084
+"panne détectée, capteur neutralisé",s11,15.444,6.177,0.154
+"panne détectée, modèle entraîné aux pannes",s11,14.781,4.542,0.116
+capteur bloqué,s12,14.952,5.078,0.138
+capteur décalé d'un écart-type,s12,13.318,1.802,0.092
+"panne détectée, capteur neutralisé",s12,14.818,4.596,0.134
+"panne détectée, modèle entraîné aux pannes",s12,13.988,2.680,0.112
+capteur bloqué,s13,13.998,3.551,0.102
+capteur décalé d'un écart-type,s13,13.115,1.206,0.086
+"panne détectée, capteur neutralisé",s13,13.841,3.625,0.108
+"panne détectée, modèle entraîné aux pannes",s13,13.920,2.928,0.112
+capteur bloqué,s14,14.155,3.896,0.120
+capteur décalé d'un écart-type,s14,13.215,-0.381,0.076
+"panne détectée, capteur neutralisé",s14,14.010,2.150,0.102
+"panne détectée, modèle entraîné aux pannes",s14,14.408,1.539,0.102
+capteur bloqué,s15,15.406,6.185,0.156
+capteur décalé d'un écart-type,s15,13.550,-0.141,0.082
+"panne détectée, capteur neutralisé",s15,14.866,5.377,0.126
+"panne détectée, modèle entraîné aux pannes",s15,13.460,2.438,0.100
+capteur bloqué,s17,14.930,5.133,0.138
+capteur décalé d'un écart-type,s17,13.270,0.034,0.078
+"panne détectée, capteur neutralisé",s17,13.476,2.916,0.096
+"panne détectée, modèle entraîné aux pannes",s17,13.178,2.173,0.094
+capteur bloqué,s20,14.597,4.512,0.130
+capteur décalé d'un écart-type,s20,13.975,3.688,0.112
+"panne détectée, capteur neutralisé",s20,13.681,3.042,0.098
+"panne détectée, modèle entraîné aux pannes",s20,13.304,2.085,0.092
+capteur bloqué,s21,14.385,4.773,0.122
+capteur décalé d'un écart-type,s21,13.352,2.748,0.096
+"panne détectée, capteur neutralisé",s21,14.134,4.138,0.108
+"panne détectée, modèle entraîné aux pannes",s21,13.898,2.329,0.100
+nouveau type de panne (FD003),,19.944,7.397,0.214
+nouvelles conditions de vol (FD002),,38.436,15.288,0.424

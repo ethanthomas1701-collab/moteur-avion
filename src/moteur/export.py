@@ -6,7 +6,7 @@ import json
 
 import numpy as np
 
-from . import donnees, evaluation, modeles, variables
+from . import donnees, evaluation, explication, incertitude, modeles, variables
 
 # Table 2 de Saxena et al. (2008) : (capteur, symbole, nom courant, ce qu'il mesure,
 # station du réacteur, unité, conversion depuis l'unité impériale)
@@ -35,6 +35,8 @@ INFOS = [
 def main() -> None:
     train, _, _ = donnees.charger("FD001")
     pred = modeles.validation("boosting", train, "FD001")
+    bas, haut, _ = incertitude.validation_calibree(train, "FD001")
+    contrib, bases = explication.contributions(train, "FD001")
     duree = train.groupby("moteur").vol.max().sort_values()
     erreur = (train.assign(e=np.abs(pred - variables.vols_restants(train)))
               .groupby("moteur").e.mean().sort_values())
@@ -62,6 +64,10 @@ def main() -> None:
         valeurs = {c: conv(train.loc[masque, c].astype(float)).rolling(10, min_periods=1).mean()
                    for c, *_, conv in INFOS}
         moteurs.append({"id": m, "nom": nom, "pred": [round(float(p), 1) for p in pred[masque]],
+                        "bas": [round(float(p), 1) for p in bas[masque]],
+                        "haut": [round(float(p), 1) for p in haut[masque]],
+                        "base": round(float(bases[masque][0]), 1),
+                        "poids": {c: [round(float(x), 1) for x in contrib.loc[masque, c]] for c in contrib},
                         "capteurs": {c: [round(float(x), 4) for x in v] for c, v in valeurs.items()}})
     sortie = {"plafond": variables.PLAFOND, "fenetre": evaluation.FENETRE_MIN,
               "infos": infos, "moteurs": moteurs}

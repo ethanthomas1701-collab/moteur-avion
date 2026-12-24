@@ -41,6 +41,8 @@
   td { padding:5px 6px; border-top:1px solid var(--trait); vertical-align:middle }
   tr.capteur { cursor:pointer } tr.capteur:hover td, tr.choisi td { background:#222b37 }
   tr.zone td { color:var(--doux); font-weight:600; padding-top:10px }
+  .poids { display:grid; grid-template-columns:minmax(0,1fr) 90px 64px; gap:8px; align-items:center; width:100%; border:0; background:none; padding:3px 0; font-size:13px; text-align:left }
+  .poids i { display:block; height:8px; border-radius:4px } .poids span:last-child { text-align:right; font-variant-numeric:tabular-nums }
   .num { display:inline-flex; width:24px; height:24px; border-radius:50%; align-items:center; justify-content:center; color:#10141a; font-weight:700; font-size:12px }
   .val { white-space:nowrap; text-align:right }
   .val small { display:block; color:var(--doux) }
@@ -80,6 +82,11 @@
     <div style="display:grid;gap:14px;min-width:0">
       <div class="carte etats" id="etats"></div>
       <div class="carte">
+        <h2>Pourquoi cette estimation ?</h2>
+        <p class="doux" style="font-size:13px">Chaque ligne dit combien de vols le modèle ajoute ou retire à cause d'une mesure. Sur le réacteur, les trois mesures qui retirent le plus sont entourées de pointillés. C'est le raisonnement du modèle, pas la cause de l'usure.</p>
+        <div id="pourquoi"></div>
+      </div>
+      <div class="carte">
         <h2 id="titreCapteur"></h2>
         <p class="doux" id="quoi"></p>
         <div id="valeurs"></div>
@@ -106,7 +113,7 @@
 <script src="reacteur.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
-const D = window.DONNEES, $ = id => document.getElementById(id), SEUIL = 25, COULEURS = ['#3987e5', '#d55181'];
+const D = window.DONNEES, $ = id => document.getElementById(id), SEUIL = 10, COULEURS = ['#3987e5', '#d55181'];
 let choisisMoteurs = [D.moteurs[2], D.moteurs[0]], compare = false, vol = 120, choisi = 's11', lecture = null, peindre = () => {};
 const actifs = () => choisisMoteurs.slice(0, compare ? 2 : 1);
 const dureeMax = () => Math.max(...actifs().map(m => m.pred.length));
@@ -131,6 +138,27 @@ function mesure(m, info, v = vol) {
   const debut = serie.slice(0, Math.min(i + 1, D.fenetre)), base = debut.reduce((s, x) => s + x, 0) / debut.length;
   return { valeur: serie[i], ecart: serie[i] - base, force: Math.abs(serie[i] - base) / info.bruit };
 }
+// Contributions au vol courant, de la plus forte à la plus faible.
+const poids = m => Object.entries(m.poids).map(([id, serie]) => ({ id, v: serie[Math.min(vol, serie.length) - 1] })).sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
+const freins = m => vol < D.fenetre ? [] : poids(m).filter(x => x.id !== 'age' && x.v <= -1).slice(0, 3).map(x => x.id);
+function pourquoi() {
+  const boite = $('pourquoi'); boite.innerHTML = '';
+  for (const [k, m] of actifs().entries()) {
+    const titre = document.createElement('div'); titre.style.marginTop = '8px';
+    titre.innerHTML = `<i class="pastille" style="background:${COULEURS[k]}"></i><strong>Moteur ${m.id}</strong> <span class="doux">on part de ${Math.round(m.base)} vols (moyenne)</span>`;
+    boite.append(titre);
+    if (vol < D.fenetre) continue;
+    const liste = poids(m), max = Math.max(10, Math.abs(liste[0].v));
+    for (const x of liste.slice(0, compare ? 3 : 5)) {
+      const b = document.createElement('button'); b.className = 'poids';
+      const nom = x.id === 'age' ? 'Âge du moteur (vols effectués)' : `${rang(x.id)}. ${D.infos[rang(x.id) - 1].nom}`;
+      b.innerHTML = `<span>${nom}</span><span><i style="width:${Math.abs(x.v) / max * 100}%;background:${x.v < 0 ? '#ff6a4d' : '#4fbf8b'}"></i></span><span>${x.v < 0 ? '−' : '+'}${Math.abs(x.v).toFixed(0)} vols</span>`;
+      if (x.id !== 'age') b.onclick = () => choisir(x.id);
+      boite.append(b);
+    }
+  }
+}
+
 const couleur = force => {
   const t = Math.min(Math.max(force - 1, 0) / 3.5, 1), a = [196,208,222], b = [255,176,46], c = [255,72,62];
   const [u, v, k] = t < .5 ? [a, b, t * 2] : [b, c, t * 2 - 1];
@@ -181,6 +209,12 @@ function graphe(id, series, ymin, ymax, reperes, etiquette) {
     for (let v = s.de; v <= s.a; v++) g[v === s.de ? 'moveTo' : 'lineTo'](x(v), y(s.f(v)));
     g.stroke(); g.setLineDash([]);
   }
+  for (const s of series.filter(s => s.bas && s.a >= s.de)) {
+    g.beginPath();
+    for (let v = s.de; v <= s.a; v++) g.lineTo(x(v), y(s.haut(v)));
+    for (let v = s.a; v >= s.de; v--) g.lineTo(x(v), y(s.bas(v)));
+    g.fillStyle = s.couleur + '38'; g.fill();
+  }
   g.strokeStyle = '#e7ecf2'; g.lineWidth = 1; g.beginPath(); g.moveTo(x(vol), 6); g.lineTo(x(vol), h - 18); g.stroke();
 }
 
@@ -189,9 +223,9 @@ function graphes() {
   const toutes = ms.flatMap(m => m.capteurs[choisi]), lo = Math.min(...toutes), hi = Math.max(...toutes);
   graphe('detail', ms.map((m, k) => ({ couleur: COULEURS[k], de: 1, a: Math.min(vol, m.pred.length), f: v => m.capteurs[choisi][v - 1] })),
     lo, hi, [lo, hi], p => nombre(p, info));
-  const series = ms.map((m, k) => ({ couleur: COULEURS[k], de: D.fenetre, a: Math.min(vol, m.pred.length), f: v => m.pred[v - 1] }));
+  const series = ms.map((m, k) => ({ couleur: COULEURS[k], de: D.fenetre, a: Math.min(vol, m.pred.length), f: v => m.pred[v - 1], bas: v => m.bas[v - 1], haut: v => m.haut[v - 1] }));
   if ($('verite').checked) ms.forEach((m, k) => series.push({ couleur: COULEURS[k], pointille: true, de: 1, a: m.pred.length, f: v => Math.min(m.pred.length - v, D.plafond) }));
-  graphe('courbe', series, 0, 130, [0, SEUIL, 125], String);
+  graphe('courbe', series, 0, 130, [0, SEUIL, 50, 125], String);
 }
 
 function afficher() {
@@ -199,11 +233,12 @@ function afficher() {
   $('vol').max = n; $('vol').value = vol; $('numero').textContent = `Vol ${vol} sur ${n}`;
   $('etats').innerHTML = actifs().map((m, k) => {
     const fini = vol >= m.pred.length, pret = vol >= D.fenetre, p = m.pred[Math.min(vol, m.pred.length) - 1];
-    const alerte = pret && p <= SEUIL;
+    const i = Math.min(vol, m.pred.length) - 1, bas = m.bas[i], alerte = pret && bas <= SEUIL;
     return `<div><div><i class="pastille" style="background:${COULEURS[k]}"></i>Moteur ${m.id} : vols restants estimés</div>
       <div class="chiffre ${alerte ? 'alerte' : ''}">${!pret ? '…' : p >= 115 ? '115 +' : Math.round(p)}</div>
+      ${pret ? `<div>Fourchette : <strong>${Math.round(bas)} à ${m.haut[i] >= 115 ? '115 +' : Math.round(m.haut[i])}</strong> <span class="doux">(juste 8 fois sur 10 environ)</span></div>` : ''}
       <strong class="${alerte ? 'alerte' : ''}">${fini ? 'Panne atteinte au vol ' + m.pred.length : !pret ? 'Observation des 30 premiers vols'
-        : alerte ? 'À envoyer à l’atelier' : p < 70 ? 'Usure visible, à surveiller' : 'Rien à signaler'}</strong>
+        : alerte ? 'À envoyer à l’atelier' : bas < 50 ? 'Usure visible, à surveiller' : 'Rien à signaler'}</strong>
       ${$('verite').checked ? `<div class="doux">Réalité : ${Math.max(0, m.pred.length - vol)} vols restants</div>` : ''}</div>`;
   }).join('');
   for (const info of D.infos) {
@@ -221,7 +256,7 @@ function afficher() {
   $('legende').innerHTML = actifs().map((m, k) => `<span style="margin-right:14px"><i class="pastille" style="background:${COULEURS[k]}"></i>Moteur ${m.id}</span>`).join('');
   $('nomA').textContent = compare ? `A · moteur ${choisisMoteurs[0].id}` : '';
   $('nomB').textContent = compare ? `B · moteur ${choisisMoteurs[1].id}` : '';
-  graphes(); peindre();
+  pourquoi(); graphes(); peindre();
 }
 
 $('courbe').onpointermove = e => {
@@ -275,10 +310,11 @@ try {
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthTest: false, transparent: true, toneMapped: false }));
     sprite.renderOrder = 3;
     let dernier;
-    sprite.dessiner = (teinte, actif) => {
-      if (dernier === teinte + actif) return; dernier = teinte + actif;
+    sprite.dessiner = (teinte, actif, frein) => {
+      if (dernier === teinte + actif + frein) return; dernier = teinte + actif + frein;
       const g = c.getContext('2d'); g.clearRect(0, 0, 96, 96);
-      g.beginPath(); g.arc(48, 48, 40, 0, 7); g.fillStyle = teinte; g.fill();
+      if (frein) { g.setLineDash([9, 7]); g.lineWidth = 5; g.strokeStyle = '#ffffff'; g.beginPath(); g.arc(48, 48, 45, 0, 7); g.stroke(); g.setLineDash([]); }
+      g.beginPath(); g.arc(48, 48, 38, 0, 7); g.fillStyle = teinte; g.fill();
       g.lineWidth = actif ? 9 : 4; g.strokeStyle = actif ? '#ffffff' : '#0e1217'; g.stroke();
       g.fillStyle = '#10141a'; g.font = '700 44px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(numero, 48, 51);
       texture.needsUpdate = true;
@@ -302,7 +338,7 @@ try {
   });
   peindre = () => actifs().forEach((m, k) => engins[k].reperes.forEach(r => {
     const teinte = couleur(mesure(m, r.info).force), actif = r.info.id === choisi;
-    r.sprite.dessiner(teinte, actif); r.sprite.userData = r.info.id; r.sprite.scale.setScalar((actif ? .56 : .4) * (zoom < .8 ? .7 : 1));
+    r.sprite.dessiner(teinte, actif, freins(m).includes(r.info.id)); r.sprite.userData = r.info.id; r.sprite.scale.setScalar((actif ? .56 : .4) * (zoom < .8 ? .7 : 1));
     r.trait.material.color.set(actif ? '#ffffff' : teinte); r.trait.material.opacity = actif ? 1 : .45; r.bille.material.color.set(teinte);
   }));
 
