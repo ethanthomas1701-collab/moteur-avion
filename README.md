@@ -1,6 +1,6 @@
 # Combien de vols avant la panne ?
 
-Maintenance prédictive de réacteurs sur les données simulées NASA C-MAPSS : estimer les vols restants avant la panne, en tirer une décision de maintenance, et la montrer sur un réacteur en 3D (`web/index.html`, à ouvrir dans un navigateur connecté).
+Maintenance prédictive de réacteurs sur les données simulées NASA C-MAPSS : estimer les vols restants avant la panne, en tirer une décision de maintenance, et la montrer sur un réacteur écorché en 3D, avec 14 mesures expliquées et la comparaison de deux moteurs (`web/index.html`, à ouvrir dans un navigateur connecté).
 
 ## Résultats
 

@@ -6,214 +6,356 @@
 <title>Combien de vols avant la panne ?</title>
 <link rel="icon" href="data:,">
 <style>
-  :root { --fond:#0e1217; --carte:#171d25; --trait:#2a333f; --texte:#e7ecf2; --doux:#94a1b2; --acc:#ffb347; --alerte:#ff5a4d; }
+  :root { --fond:#0e1217; --carte:#171d25; --trait:#2a333f; --texte:#e7ecf2; --doux:#9aa8ba; --a:#3987e5; --b:#d55181; --alerte:#ff5a4d; }
   * { box-sizing:border-box; margin:0; padding:0 }
   body { background:var(--fond); color:var(--texte); font:15px/1.5 system-ui, sans-serif }
-  main { max-width:1200px; margin:auto; padding:20px 16px 40px }
-  h1 { font-size:clamp(22px,4vw,30px) } .sous { color:var(--doux); max-width:70ch }
-  .grille { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:14px; margin-top:16px }
+  main { max-width:1240px; margin:auto; padding:20px 16px 40px }
+  h1 { font-size:clamp(22px,4vw,30px) } h2 { font-size:16px; margin-bottom:6px }
+  .sous, .note { color:var(--doux); max-width:80ch }
+  .lire { display:flex; flex-wrap:wrap; gap:6px 24px; margin-top:8px; font-size:14px; padding-left:18px }
+  .carte { background:var(--carte); border:1px solid var(--trait); border-radius:10px; padding:14px; min-width:0 }
+  .commandes { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; margin:14px 0 }
+  button, select { background:var(--carte); color:var(--texte); border:1px solid var(--trait); border-radius:8px; padding:7px 12px; font:inherit; cursor:pointer; max-width:100% }
+  button[aria-pressed=true] { border-color:var(--texte) }
+  input[type=range] { flex:1; min-width:180px; accent-color:var(--texte) }
+  .pastille { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px }
+  #scene { position:relative; height:clamp(360px,58vw,620px); padding:0; overflow:hidden; background:radial-gradient(ellipse at 50% 45%, #27313f, #12171e 75%) }
+  #scene.double { height:clamp(520px,82vw,880px) }
+  #scene canvas { display:block; width:100%; height:100%; touch-action:pan-y; cursor:grab }
+  .outils { position:absolute; top:10px; right:10px; display:flex; gap:6px; z-index:2 }
+  .outils button { padding:4px 10px; font-size:13px }
+  .nom3d { position:absolute; left:12px; font-weight:600; font-size:13px; pointer-events:none }
+  #message { position:absolute; left:12px; right:12px; bottom:8px; color:var(--doux); font-size:12px; pointer-events:none }
+  .zones { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px }
+  .zones button { font-size:13px; padding:5px 10px }
+  #explication { margin-top:8px; min-height:3em; color:var(--doux); font-size:14px; max-width:90ch }
+  .grille { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.25fr); gap:14px; margin-top:12px; align-items:start }
   @media (max-width:860px) { .grille { grid-template-columns:minmax(0,1fr) } }
-  .carte { background:var(--carte); border:1px solid var(--trait); border-radius:10px; padding:14px }
-  #scene { height:clamp(280px,48vw,500px); padding:0; overflow:hidden; position:relative; touch-action:none }
-  #etiquette { position:absolute; left:12px; bottom:10px; right:12px; color:var(--doux); font-size:13px; pointer-events:none }
-  .chiffre { font-size:56px; font-weight:700; line-height:1.1; font-variant-numeric:tabular-nums }
-  #etat { font-weight:600 } .alerte { color:var(--alerte) }
-  .commandes { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:14px }
-  button, select { background:var(--carte); color:var(--texte); border:1px solid var(--trait); border-radius:8px; padding:8px 14px; font:inherit; cursor:pointer }
-  input[type=range] { flex:1; min-width:180px; accent-color:var(--acc) }
-  canvas#courbe { width:100%; height:200px; display:block }
-  ul { list-style:none; margin-top:8px; font-size:13px }
-  li { display:grid; grid-template-columns:12px 52px 1fr 44px; gap:8px; align-items:center; padding:3px 0; cursor:pointer }
-  li i { width:10px; height:10px; border-radius:50% } li b { font-weight:600 }
-  li span:last-child { text-align:right; font-variant-numeric:tabular-nums }
-  li.choisi { color:var(--acc) }
-  .note { color:var(--doux); font-size:13px; margin-top:14px; max-width:80ch }
+  .etats { display:flex; gap:14px; flex-wrap:wrap } .etats > div { flex:1; min-width:150px }
+  .chiffre { font-size:52px; font-weight:700; line-height:1.1; font-variant-numeric:tabular-nums }
+  .alerte { color:var(--alerte) } .doux { color:var(--doux) }
+  #valeurs { margin:8px 0; font-variant-numeric:tabular-nums }
+  canvas.graphe { width:100%; display:block; touch-action:pan-y }
+  table { width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums }
+  th { text-align:left; color:var(--doux); font-weight:400; padding:4px 6px }
+  td { padding:5px 6px; border-top:1px solid var(--trait); vertical-align:middle }
+  tr.capteur { cursor:pointer } tr.capteur:hover td, tr.choisi td { background:#222b37 }
+  tr.zone td { color:var(--doux); font-weight:600; padding-top:10px }
+  .num { display:inline-flex; width:24px; height:24px; border-radius:50%; align-items:center; justify-content:center; color:#10141a; font-weight:700; font-size:12px }
+  .val { white-space:nowrap; text-align:right }
+  .val small { display:block; color:var(--doux) }
 </style>
 </head>
 <body>
 <main>
   <h1>Combien de vols avant la panne ?</h1>
-  <p class="sous">Un modèle suit les capteurs d'un réacteur simulé par la NASA et estime, vol après vol, le temps qu'il lui reste. Faites défiler sa vie.</p>
+  <p class="sous">Un réacteur s'use vol après vol. Des capteurs mesurent ses températures, pressions et vitesses, et un modèle en déduit le temps qu'il lui reste.</p>
+  <ol class="lire">
+    <li>Faites avancer les vols avec le curseur.</li>
+    <li>Un repère qui passe à l'orange puis au rouge : cette mesure s'éloigne de son niveau de départ.</li>
+    <li>Cliquez un repère pour comprendre ce qu'il mesure.</li>
+  </ol>
 
   <div class="commandes">
-    <select id="moteur" aria-label="Moteur"></select>
+    <label><i class="pastille" style="background:var(--a)"></i><select id="moteurA" aria-label="Moteur A"></select></label>
+    <button id="comparer" aria-pressed="false">⇄ Comparer deux moteurs</button>
+    <label id="choixB" hidden><i class="pastille" style="background:var(--b)"></i><select id="moteurB" aria-label="Moteur B"></select></label>
+  </div>
+  <div class="commandes">
     <button id="lecture">▶ Lire</button>
-    <input id="vol" type="range" min="1" value="1" aria-label="Vol">
-    <span id="numero"></span>
+    <input id="vol" type="range" min="1" value="1" aria-label="Numéro du vol">
+    <strong id="numero"></strong>
   </div>
 
+  <div class="carte" id="scene">
+    <div class="outils"><button id="plus" aria-label="Zoomer">+</button><button id="moins" aria-label="Dézoomer">−</button><button id="recentrer">Vue d'ensemble</button><button id="air" aria-pressed="true">Flux d'air</button></div>
+    <span class="nom3d" id="nomA" style="top:12px;color:#7db4ff"></span>
+    <span class="nom3d" id="nomB" style="top:52%;color:#ff8fb8"></span>
+    <p id="message">Glissez pour tourner.</p>
+  </div>
+  <div class="zones" id="zones"></div>
+  <p id="explication">Comment marche un réacteur ? L'air entre à gauche, il est comprimé, brûlé avec du carburant, puis les gaz chauds font tourner les turbines avant de sortir à droite. Cliquez une étape.</p>
+
   <div class="grille">
-    <div class="carte" id="scene"><p id="etiquette">Glissez pour tourner. Touchez un capteur dans la liste pour le repérer.</p></div>
+    <div style="display:grid;gap:14px;min-width:0">
+      <div class="carte etats" id="etats"></div>
+      <div class="carte">
+        <h2 id="titreCapteur"></h2>
+        <p class="doux" id="quoi"></p>
+        <div id="valeurs"></div>
+        <canvas class="graphe" id="detail" style="height:130px" aria-label="Évolution de la mesure choisie"></canvas>
+      </div>
+      <div class="carte">
+        <h2>Vols restants estimés au fil du temps</h2>
+        <div style="font-size:13px" id="legende"></div>
+        <canvas class="graphe" id="courbe" style="height:210px" aria-label="Estimation du modèle au fil des vols"></canvas>
+        <label style="font-size:14px"><input type="checkbox" id="verite"> Montrer la réalité (pointillés)</label>
+        <p class="doux" id="survol" style="font-size:13px;min-height:1.5em"></p>
+      </div>
+    </div>
     <div class="carte">
-      <div>Vols restants estimés</div>
-      <div class="chiffre" id="estime">–</div>
-      <div id="etat"></div>
-      <label style="display:block;margin-top:8px"><input type="checkbox" id="verite"> Montrer la réalité</label>
-      <div id="reel" style="color:var(--doux)"></div>
-      <ul id="liste"></ul>
+      <h2>Les 14 mesures</h2>
+      <table id="table"></table>
     </div>
   </div>
 
-  <div class="carte" style="margin-top:14px">
-    <div>Estimation au fil des vols <span style="color:var(--acc)">— modèle</span> <span style="color:var(--doux)">┄ réalité (plafonnée à 125)</span></div>
-    <canvas id="courbe"></canvas>
-  </div>
-
-  <p class="note">La couleur d'un capteur indique de combien sa mesure (lissée sur 10 vols) s'écarte de la moyenne de la flotte : elle ne dit pas où se trouve la panne. Données simulées (C-MAPSS, jeu FD001). Le réacteur dessiné est un schéma original, pas un modèle réel. Chaque moteur montré est estimé par un modèle qui ne l'a jamais vu.</p>
+  <p class="note" style="margin-top:14px">Les valeurs sont lissées sur 10 vols. La couleur compare chaque mesure à sa moyenne des 30 premiers vols du même moteur, en tenant compte du bruit normal du capteur : elle ne dit pas où se trouve la panne. Données simulées par la NASA (C-MAPSS, jeu FD001). Réacteur dessiné pour ce projet, ce n'est pas un modèle réel. Chaque moteur est estimé par un modèle qui ne l'a jamais vu.</p>
 </main>
 
 <script src="donnees.js"></script>
+<script src="reacteur.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
-const D = window.DONNEES, $ = id => document.getElementById(id);
-const SEUIL = 25;
-let moteur = D.moteurs[1], vol = 120, lecture = null, choisi = null, peindre = () => {};
+const D = window.DONNEES, $ = id => document.getElementById(id), SEUIL = 25, COULEURS = ['#3987e5', '#d55181'];
+let choisisMoteurs = [D.moteurs[2], D.moteurs[0]], compare = false, vol = 120, choisi = 's11', lecture = null, peindre = () => {};
+const actifs = () => choisisMoteurs.slice(0, compare ? 2 : 1);
+const dureeMax = () => Math.max(...actifs().map(m => m.pred.length));
+const rang = id => D.infos.findIndex(i => i.id === id) + 1;
 
-const couleur = z => {
-  const t = Math.min(Math.abs(z) / 2, 1), a = [200,212,226], b = [255,179,71], c = [255,70,60];
-  const [u, v, k] = t < .5 ? [a, b, t * 2] : [b, c, t * 2 - 1];
-  return `rgb(${u.map((x, i) => Math.round(x + (v[i] - x) * k))})`;
+const ZONES = [
+  ['fan', 'Soufflante', 'La grande hélice aspire l’air. La plus grosse partie contourne le cœur et fournit l’essentiel de la poussée.', -2.8],
+  ['flux', 'Flux contourné', 'L’air froid qui passe autour du cœur. Le rapport entre cet air et celui du cœur est le taux de dilution.', -1.6],
+  ['bp', 'Compresseur BP', 'Premier étage de compression : l’air commence à être écrasé et s’échauffe.', -1.9],
+  ['hp', 'Compresseur HP', 'Il écrase fortement l’air avant la combustion. C’est la pièce qui s’use dans le jeu de données montré ici.', -.75],
+  ['cc', 'Combustion', 'Le carburant est injecté et brûle en continu : les gaz deviennent très chauds.', .45],
+  ['thp', 'Turbine HP', 'Les gaz chauds la font tourner ; elle entraîne le compresseur haute pression.', 1.08],
+  ['tbp', 'Turbine BP', 'Elle récupère ce qui reste d’énergie pour entraîner la soufflante, puis les gaz sortent par la tuyère.', 1.85]];
+
+const nombre = (v, info) => {
+  const d = Math.min(3, Math.max(1, Math.ceil(-Math.log10(info.bruit))));
+  return v.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
 };
+// État d'une mesure : valeur, écart depuis le début de vie, et ampleur en multiples du bruit normal.
+function mesure(m, info, v = vol) {
+  const serie = m.capteurs[info.id], i = Math.min(v, serie.length) - 1;
+  const debut = serie.slice(0, Math.min(i + 1, D.fenetre)), base = debut.reduce((s, x) => s + x, 0) / debut.length;
+  return { valeur: serie[i], ecart: serie[i] - base, force: Math.abs(serie[i] - base) / info.bruit };
+}
+const couleur = force => {
+  const t = Math.min(Math.max(force - 1, 0) / 3.5, 1), a = [196,208,222], b = [255,176,46], c = [255,72,62];
+  const [u, v, k] = t < .5 ? [a, b, t * 2] : [b, c, t * 2 - 1];
+  return `rgb(${u.map((x, i) => Math.round(x + (v[i] - x) * k)).join(',')})`;
+};
+const mot = f => f < 1.5 ? 'comme au début' : f < 3 ? 'a bougé' : 'a fortement bougé';
 
-D.moteurs.forEach((m, i) => $('moteur').add(new Option(`Moteur ${m.id} : ${m.nom} (${m.pred.length} vols)`, i)));
-const lignes = D.infos.map(info => {
-  const li = document.createElement('li');
-  li.title = info.libelle;
-  li.innerHTML = `<i></i><b>${info.symbole}</b><span>${info.libelle}</span><span></span>`;
-  li.onclick = () => { choisi = choisi === info.id ? null : info.id; afficher(); };
-  $('liste').append(li);
-  return li;
-});
+for (const [k, id] of [[0, 'moteurA'], [1, 'moteurB']]) {
+  D.moteurs.forEach((m, i) => $(id).add(new Option(`Moteur ${m.id} : ${m.nom} (${m.pred.length} vols)`, i)));
+  $(id).value = D.moteurs.indexOf(choisisMoteurs[k]);
+  $(id).onchange = e => { stop(); choisisMoteurs[k] = D.moteurs[+e.target.value]; vol = Math.min(vol, dureeMax()); afficher(); };
+}
+$('zones').append(...ZONES.map(([id, nom, texte, x]) => {
+  const b = document.createElement('button'); b.textContent = nom; b.dataset.zone = id;
+  b.onclick = () => { $('explication').textContent = `${nom}. ${texte}`; viser(x); };
+  return b;
+}));
+let viser = () => {};
 
-function courbe() {
-  const c = $('courbe'), r = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+const lignes = {};
+function construireTable() {
+  const t = $('table'); t.innerHTML = '';
+  const tete = t.insertRow();
+  tete.innerHTML = `<th>Repère</th><th>Ce qui est mesuré</th>` + actifs().map((_, k) => `<th class="val">${compare ? 'Moteur ' + 'AB'[k] : 'Valeur et écart'}</th>`).join('');
+  for (const [zone, nomZone] of ZONES) {
+    const infos = D.infos.filter(i => i.station === zone); if (!infos.length) continue;
+    const titre = t.insertRow(); titre.className = 'zone'; titre.innerHTML = `<td colspan="4">${nomZone}</td>`;
+    for (const info of infos) {
+      const tr = t.insertRow(); tr.className = 'capteur'; tr.tabIndex = 0;
+      tr.onclick = () => choisir(info.id); tr.onkeydown = e => { if (e.key === 'Enter') choisir(info.id); };
+      lignes[info.id] = tr;
+    }
+  }
+}
+function choisir(id) { choisi = id; afficher(); }
+
+// Graphe commun : axes discrets, une ligne par moteur, curseur sur le vol courant.
+function graphe(id, series, ymin, ymax, reperes, etiquette) {
+  const c = $(id), r = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight, n = dureeMax();
   c.width = w * r; c.height = h * r;
   const g = c.getContext('2d'); g.scale(r, r);
-  const n = moteur.pred.length, x = v => 34 + (v - 1) / (n - 1) * (w - 42), y = p => h - 20 - p / 130 * (h - 28);
-  g.font = '11px system-ui'; g.fillStyle = '#94a1b2'; g.strokeStyle = '#2a333f';
-  for (const p of [0, SEUIL, 125]) { g.beginPath(); g.moveTo(34, y(p)); g.lineTo(w - 8, y(p)); g.stroke(); g.fillText(p, 6, y(p) + 4); }
-  g.fillText('vol 1', 34, h - 4); g.fillText(`vol ${n}`, w - 50, h - 4);
-  const trace = (f, style, pointille) => {
-    g.beginPath(); g.setLineDash(pointille); g.strokeStyle = style; g.lineWidth = 2;
-    for (let v = D.fenetre; v <= (pointille.length ? n : vol); v++) g[v === D.fenetre ? 'moveTo' : 'lineTo'](x(v), y(f(v)));
+  const x = v => 52 + (v - 1) / (n - 1) * (w - 62), y = p => h - 18 - (p - ymin) / (ymax - ymin) * (h - 26);
+  g.font = '11px system-ui'; g.fillStyle = '#9aa8ba'; g.strokeStyle = '#2a333f';
+  for (const p of reperes) { g.beginPath(); g.moveTo(52, y(p)); g.lineTo(w - 10, y(p)); g.stroke(); g.fillText(etiquette(p), 2, y(p) + 4); }
+  g.fillText('vol 1', 52, h - 4); g.fillText(`vol ${n}`, w - 48, h - 4);
+  for (const s of series) {
+    g.beginPath(); g.setLineDash(s.pointille ? [5, 4] : []); g.strokeStyle = s.couleur; g.lineWidth = s.pointille ? 1.5 : 2;
+    for (let v = s.de; v <= s.a; v++) g[v === s.de ? 'moveTo' : 'lineTo'](x(v), y(s.f(v)));
     g.stroke(); g.setLineDash([]);
-  };
-  if ($('verite').checked) trace(v => Math.min(n - v, D.plafond), '#94a1b2', [5, 4]);
-  trace(v => moteur.pred[v - 1], '#ffb347', []);
-  g.strokeStyle = '#e7ecf2'; g.lineWidth = 1; g.beginPath(); g.moveTo(x(vol), 8); g.lineTo(x(vol), h - 20); g.stroke();
+  }
+  g.strokeStyle = '#e7ecf2'; g.lineWidth = 1; g.beginPath(); g.moveTo(x(vol), 6); g.lineTo(x(vol), h - 18); g.stroke();
+}
+
+function graphes() {
+  const info = D.infos.find(i => i.id === choisi), ms = actifs();
+  const toutes = ms.flatMap(m => m.capteurs[choisi]), lo = Math.min(...toutes), hi = Math.max(...toutes);
+  graphe('detail', ms.map((m, k) => ({ couleur: COULEURS[k], de: 1, a: Math.min(vol, m.pred.length), f: v => m.capteurs[choisi][v - 1] })),
+    lo, hi, [lo, hi], p => nombre(p, info));
+  const series = ms.map((m, k) => ({ couleur: COULEURS[k], de: D.fenetre, a: Math.min(vol, m.pred.length), f: v => m.pred[v - 1] }));
+  if ($('verite').checked) ms.forEach((m, k) => series.push({ couleur: COULEURS[k], pointille: true, de: 1, a: m.pred.length, f: v => Math.min(m.pred.length - v, D.plafond) }));
+  graphe('courbe', series, 0, 130, [0, SEUIL, 125], String);
 }
 
 function afficher() {
-  const n = moteur.pred.length, p = moteur.pred[vol - 1], pret = vol >= D.fenetre;
-  $('vol').max = n; $('vol').value = vol; $('numero').textContent = `vol ${vol} / ${n}`;
-  $('estime').textContent = !pret ? '…' : p >= 115 ? '115 +' : Math.round(p);
-  $('estime').classList.toggle('alerte', pret && p <= SEUIL);
-  $('etat').textContent = !pret ? `Observation : ${D.fenetre} vols avant la première estimation`
-    : p <= SEUIL ? 'À envoyer à l’atelier' : p < 70 ? 'Usure visible, à surveiller' : 'Rien à signaler';
-  $('etat').classList.toggle('alerte', pret && p <= SEUIL);
-  $('reel').textContent = $('verite').checked ? `Réalité : ${n - vol} vols restants` : '';
-  D.infos.forEach((info, i) => {
-    const z = moteur.capteurs[info.id][vol - 1], li = lignes[i];
-    li.firstChild.style.background = couleur(z);
-    li.lastChild.textContent = (z > 0 ? '+' : '') + z.toFixed(1);
-    li.classList.toggle('choisi', choisi === info.id);
-  });
-  courbe(); peindre();
+  const n = dureeMax(); vol = Math.min(vol, n);
+  $('vol').max = n; $('vol').value = vol; $('numero').textContent = `Vol ${vol} sur ${n}`;
+  $('etats').innerHTML = actifs().map((m, k) => {
+    const fini = vol >= m.pred.length, pret = vol >= D.fenetre, p = m.pred[Math.min(vol, m.pred.length) - 1];
+    const alerte = pret && p <= SEUIL;
+    return `<div><div><i class="pastille" style="background:${COULEURS[k]}"></i>Moteur ${m.id} : vols restants estimés</div>
+      <div class="chiffre ${alerte ? 'alerte' : ''}">${!pret ? '…' : p >= 115 ? '115 +' : Math.round(p)}</div>
+      <strong class="${alerte ? 'alerte' : ''}">${fini ? 'Panne atteinte au vol ' + m.pred.length : !pret ? 'Observation des 30 premiers vols'
+        : alerte ? 'À envoyer à l’atelier' : p < 70 ? 'Usure visible, à surveiller' : 'Rien à signaler'}</strong>
+      ${$('verite').checked ? `<div class="doux">Réalité : ${Math.max(0, m.pred.length - vol)} vols restants</div>` : ''}</div>`;
+  }).join('');
+  for (const info of D.infos) {
+    const tr = lignes[info.id], ms = actifs().map(m => mesure(m, info));
+    tr.innerHTML = `<td><span class="num" style="background:${compare ? '#c4d0de' : couleur(ms[0].force)}">${rang(info.id)}</span></td><td>${info.nom}</td>` +
+      ms.map(x => `<td class="val">${nombre(x.valeur, info)} ${info.unite}<small style="color:${couleur(x.force)}">${x.ecart >= 0 ? '▲ +' : '▼ −'}${nombre(Math.abs(x.ecart), info)}</small></td>`).join('');
+    tr.classList.toggle('choisi', info.id === choisi);
+  }
+  const info = D.infos.find(i => i.id === choisi);
+  $('titreCapteur').textContent = `Repère ${rang(info.id)} : ${info.nom} (${info.symbole})`;
+  $('quoi').textContent = `${info.quoi} ${info.tendance === 'varie' ? 'Selon le moteur, elle monte ou descend avec l’usure.' : `Sur ces moteurs, elle ${info.tendance} quand l’usure avance.`}`;
+  $('valeurs').innerHTML = actifs().map((m, k) => { const x = mesure(m, info);
+    return `<div><i class="pastille" style="background:${COULEURS[k]}"></i>Moteur ${m.id} : <strong>${nombre(x.valeur, info)} ${info.unite}</strong>,
+      ${x.ecart >= 0 ? '+' : '−'}${nombre(Math.abs(x.ecart), info)} depuis le début, <span style="color:${couleur(x.force)}">${mot(x.force)}</span></div>`; }).join('');
+  $('legende').innerHTML = actifs().map((m, k) => `<span style="margin-right:14px"><i class="pastille" style="background:${COULEURS[k]}"></i>Moteur ${m.id}</span>`).join('');
+  $('nomA').textContent = compare ? `A · moteur ${choisisMoteurs[0].id}` : '';
+  $('nomB').textContent = compare ? `B · moteur ${choisisMoteurs[1].id}` : '';
+  graphes(); peindre();
 }
 
+$('courbe').onpointermove = e => {
+  const c = $('courbe'), v = Math.round((e.offsetX - 52) / (c.clientWidth - 62) * (dureeMax() - 1)) + 1;
+  if (v < 1 || v > dureeMax()) return;
+  $('survol').textContent = `Vol ${v} : ` + actifs().map(m => v < D.fenetre || v > m.pred.length ? `moteur ${m.id} sans estimation` : `moteur ${m.id} ≈ ${Math.round(m.pred[v - 1])} vols restants`).join(' · ');
+};
+$('courbe').onclick = e => { stop(); vol = Math.max(1, Math.min(dureeMax(), Math.round((e.offsetX - 52) / ($('courbe').clientWidth - 62) * (dureeMax() - 1)) + 1)); afficher(); };
 function stop() { clearInterval(lecture); lecture = null; $('lecture').textContent = '▶ Lire'; }
 $('lecture').onclick = () => {
   if (lecture) return stop();
-  if (vol >= moteur.pred.length) vol = 1;
+  if (vol >= dureeMax()) vol = 1;
   $('lecture').textContent = '❚❚ Pause';
-  lecture = setInterval(() => { vol++; afficher(); if (vol >= moteur.pred.length) stop(); }, 60);
+  lecture = setInterval(() => { vol++; afficher(); if (vol >= dureeMax()) stop(); }, 80);
 };
 $('vol').oninput = e => { stop(); vol = +e.target.value; afficher(); };
-$('moteur').onchange = e => { stop(); moteur = D.moteurs[+e.target.value]; vol = 1; afficher(); };
 $('verite').onchange = afficher;
-addEventListener('resize', courbe);
-$('moteur').value = 1; afficher();
+let disposer = () => {};
+$('comparer').onclick = () => {
+  compare = !compare; stop();
+  $('comparer').setAttribute('aria-pressed', compare); $('choixB').hidden = !compare; $('scene').classList.toggle('double', compare);
+  construireTable(); afficher(); disposer();
+};
+addEventListener('resize', graphes);
+construireTable(); afficher();
 
 // La 3D est chargée à part : si elle échoue, le reste de la page fonctionne.
 try {
   const THREE = await import('three');
   const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+  const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
   const boite = $('scene'), rendu = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   rendu.setPixelRatio(Math.min(devicePixelRatio, 2));
+  rendu.toneMapping = THREE.ACESFilmicToneMapping;
   boite.prepend(rendu.domElement);
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(35, 1, .1, 100);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, .1, 200);
+  scene.environment = new THREE.PMREMGenerator(rendu).fromScene(new RoomEnvironment(), .04).texture;
+  scene.environmentIntensity = .75;
+  const soleil = new THREE.DirectionalLight(0xffffff, 1.6); soleil.position.set(2, 5, 6); scene.add(soleil);
   const controles = new OrbitControls(camera, rendu.domElement);
-  controles.enableZoom = false;
-  scene.add(new THREE.HemisphereLight(0xdde8ff, 0x20242c, 2.2));
-  const soleil = new THREE.DirectionalLight(0xffffff, 2.2); soleil.position.set(3, 5, 6); scene.add(soleil);
+  controles.enableZoom = false; controles.enablePan = false;
+  rendu.domElement.style.touchAction = 'pan-y';
 
-  const reacteur = new THREE.Group(); reacteur.rotation.z = -Math.PI / 2; scene.add(reacteur);
-  const matiere = (teinte, extra = {}) => new THREE.MeshStandardMaterial({ color: teinte, metalness: .65, roughness: .38, side: THREE.DoubleSide, ...extra });
-  // L'axe du réacteur est l'axe Y local ; l'ouverture (écorché) fait face à la caméra.
-  const coque = (points, teinte, ouverture = Math.PI) => reacteur.add(new THREE.Mesh(
-    new THREE.LatheGeometry(points.map(([y, r]) => new THREE.Vector2(r, y)), 64, -Math.PI / 4 + ouverture / 2, Math.PI * 2 - ouverture),
-    matiere(teinte)));
-  coque([[-3.3,1.45],[-3.45,1.58],[-3.25,1.72],[-1.8,1.78],[0,1.68],[.9,1.45]], 0x8d9aab);      // nacelle
-  coque([[-2.35,.82],[-1.7,.78],[-.2,.66],[.35,.8],[1,.74],[2.3,.92],[2.9,.7]], 0x5b6675);      // carter central
-  coque([[-3.75,0],[-3.45,.22],[-3,.38]], 0xc9d2de, 0);                                         // cône d'entrée
-  coque([[2.3,.42],[2.9,.3],[3.45,0]], 0x6e7988, 0);                                            // cône de sortie
+  // Repères numérotés : [point mesuré (x, rayon), position de la pastille (x, y)].
+  const PLACES = { s8:[-2.8,.3,-3.5,2.45], s13:[-2.78,1.2,-3.45,-2.45], s15:[-2,1.3,-2.55,2.55], s2:[-1.55,.85,-2.45,-2.55],
+    s9:[-1.2,.2,-1.55,2.55], s14:[-.95,.2,-1.45,-2.55], s17:[-.75,.77,-.6,2.55], s3:[-.14,.7,-.5,-2.55], s7:[-.05,.72,.35,2.55],
+    s11:[.04,.76,.45,-2.55], s12:[.45,.73,1.3,2.5], s20:[1.08,.74,1.4,-2.5], s21:[1.97,.88,2.35,2.4], s4:[2.45,.92,2.4,-2.4] };
+  function pastille(numero) {
+    const c = document.createElement('canvas'); c.width = c.height = 96;
+    const texture = new THREE.CanvasTexture(c); texture.colorSpace = THREE.SRGBColorSpace;
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthTest: false, transparent: true, toneMapped: false }));
+    sprite.renderOrder = 3;
+    let dernier;
+    sprite.dessiner = (teinte, actif) => {
+      if (dernier === teinte + actif) return; dernier = teinte + actif;
+      const g = c.getContext('2d'); g.clearRect(0, 0, 96, 96);
+      g.beginPath(); g.arc(48, 48, 40, 0, 7); g.fillStyle = teinte; g.fill();
+      g.lineWidth = actif ? 9 : 4; g.strokeStyle = actif ? '#ffffff' : '#0e1217'; g.stroke();
+      g.fillStyle = '#10141a'; g.font = '700 44px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(numero, 48, 51);
+      texture.needsUpdate = true;
+    };
+    return sprite;
+  }
+  const engins = [0, 1].map(() => {
+    const r = window.creerReacteur(THREE); scene.add(r.groupe);
+    r.reperes = D.infos.map((info, i) => {
+      const [px, pr, x, y] = PLACES[info.id], t = y > 0 ? -Math.PI / 4 : 3 * Math.PI / 4;
+      const point = new THREE.Vector3(px, pr * Math.cos(t), pr * Math.sin(t)), bout = new THREE.Vector3(x, y, 0);
+      const trait = new THREE.Line(new THREE.BufferGeometry().setFromPoints([point, bout]),
+        new THREE.LineBasicMaterial({ transparent: true, opacity: .55, depthTest: false }));
+      const bille = new THREE.Mesh(new THREE.SphereGeometry(.045, 12, 8), new THREE.MeshBasicMaterial({ depthTest: false, toneMapped: false }));
+      bille.position.copy(point); trait.renderOrder = bille.renderOrder = 2;
+      const sprite = pastille(i + 1); sprite.position.copy(bout); sprite.userData = info.id;
+      r.groupe.add(trait, bille, sprite);
+      return { info, trait, bille, sprite, point, bout };
+    });
+    return r;
+  });
+  peindre = () => actifs().forEach((m, k) => engins[k].reperes.forEach(r => {
+    const teinte = couleur(mesure(m, r.info).force), actif = r.info.id === choisi;
+    r.sprite.dessiner(teinte, actif); r.sprite.userData = r.info.id; r.sprite.scale.setScalar((actif ? .56 : .4) * (zoom < .8 ? .7 : 1));
+    r.trait.material.color.set(actif ? '#ffffff' : teinte); r.trait.material.opacity = actif ? 1 : .45; r.bille.material.color.set(teinte);
+  }));
 
-  const corpsBP = new THREE.Group(), corpsHP = new THREE.Group(); reacteur.add(corpsBP, corpsHP);
-  const roue = (corps, y, r0, r1, n, corde, teinte, calage) => {
-    const forme = new THREE.BoxGeometry(r1 - r0, .025, corde), mat = matiere(teinte);
-    for (let i = 0; i < n; i++) {
-      const bras = new THREE.Group(), pale = new THREE.Mesh(forme, mat);
-      pale.position.x = (r0 + r1) / 2; pale.rotation.x = calage;
-      bras.rotation.y = i / n * Math.PI * 2; bras.position.y = y; bras.add(pale); corps.add(bras);
-    }
-    const disque = new THREE.Mesh(new THREE.CylinderGeometry(r0, r0, .14, 32), matiere(0x454f5d));
-    disque.position.y = y; corps.add(disque);
+  let zoom = 1, cible = 0;
+  const DIRECTION = new THREE.Vector3(.2, .2, .96).normalize();
+  function cadrer(direction = DIRECTION) {
+    const demiH = compare ? 5.95 : 2.95, demiL = 4.25, tan = Math.tan(camera.fov * Math.PI / 360);
+    const d = Math.max(demiH / tan, demiL / (tan * camera.aspect)) * zoom;
+    controles.target.set(cible, 0, 0);
+    camera.position.copy(direction).multiplyScalar(d).add(controles.target);
+    // De près, les numéros se rapprochent du moteur pour rester dans le cadre.
+    const k = zoom < .8 ? .4 : 1;
+    engins.forEach(e => e.reperes.forEach(r => {
+      r.sprite.position.lerpVectors(r.point, r.bout, k);
+      r.trait.geometry.setFromPoints([r.point, r.sprite.position]);
+    }));
+    controles.update(); peindre();
+  }
+  const courante = () => camera.position.clone().sub(controles.target).normalize();
+  viser = x => { cible = x; zoom = compare ? .65 : .55; cadrer(courante()); };
+  $('plus').onclick = () => { zoom = Math.max(.35, zoom * .8); cadrer(courante()); };
+  $('moins').onclick = () => { zoom = Math.min(1.5, zoom * 1.25); cadrer(courante()); };
+  $('recentrer').onclick = () => { zoom = 1; cible = 0; cadrer(); };
+  $('air').onclick = () => { const on = !engins[0].flux.visible; engins.forEach(e => e.flux.visible = on); $('air').setAttribute('aria-pressed', on); };
+  disposer = () => {
+    engins[0].groupe.position.y = compare ? 2.85 : 0; engins[1].groupe.position.y = -2.85; engins[1].groupe.visible = compare;
+    zoom = 1; cible = 0; taille();
   };
-  roue(corpsBP, -2.9, .38, 1.55, 22, .34, 0xd5dde8, .7);                                        // soufflante
-  [-2.15, -1.9, -1.65].forEach(y => roue(corpsBP, y, .36, .72, 30, .14, 0x9fb4cc, .6));         // compresseur BP
-  [-1.3, -1.08, -.86, -.64, -.42].forEach((y, i) => roue(corpsHP, y, .34 + i * .025, .66 - i * .02, 36, .11, 0x8aa6c8, .55));
-  roue(corpsHP, 1.15, .34, .68, 40, .13, 0xc79a6b, -.7);                                        // turbine HP
-  [1.6, 1.9, 2.2].forEach((y, i) => roue(corpsBP, y, .36, .74 + i * .06, 34, .14, 0xb08b6d, -.65)); // turbine BP
-  const chambre = new THREE.Mesh(new THREE.TorusGeometry(.5, .15, 16, 48),
-    matiere(0xd9813f, { emissive: 0x7a2e00, emissiveIntensity: 1 }));
-  chambre.rotation.x = Math.PI / 2; chambre.position.y = .4; reacteur.add(chambre);
-  const arbre = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, 5.4, 16), matiere(0xaab4c2));
-  arbre.position.y = -.35; corpsBP.add(arbre);
-
-  // Positions des capteurs : [position sur l'axe, distance à l'axe, angle], selon le module mesuré.
-  const PLACES = { s8:[-2.95,1.75,-.5], s13:[-2.55,1.78,-.2], s15:[-.9,1.3,-.55], s2:[-1.55,.86,-.5],
-    s9:[-1.2,.82,.15], s14:[-.9,.8,.5], s17:[-.65,.78,-.9], s3:[-.3,.74,-.35], s7:[-.2,.75,.15], s11:[-.05,.8,.6],
-    s12:[.4,.9,-.25], s20:[1.15,.86,0], s4:[2.4,1,-.2], s21:[2.05,.98,.35] };
-  const boules = D.infos.map(info => {
-    const [y, r, a] = PLACES[info.id], phi = -Math.PI / 4 + a;
-    const b = new THREE.Mesh(new THREE.SphereGeometry(.085, 20, 16), new THREE.MeshBasicMaterial());
-    b.position.set(r * Math.sin(phi), y, r * Math.cos(phi)); b.userData = info; reacteur.add(b);
-    return b;
-  });
-  peindre = () => boules.forEach(b => {
-    b.material.color.set(couleur(moteur.capteurs[b.userData.id][vol - 1]));
-    b.scale.setScalar(choisi === b.userData.id ? 2 : 1);
-    if (choisi === b.userData.id) $('etiquette').textContent = `${b.userData.symbole} : ${b.userData.libelle}`;
-  });
-  peindre();
-
   const taille = () => {
     const w = boite.clientWidth, h = boite.clientHeight;
-    rendu.setSize(w, h, false); rendu.domElement.style.cssText = 'width:100%;height:100%;display:block';
-    camera.aspect = w / h; camera.updateProjectionMatrix();
-    // Recule la caméra sur les écrans étroits pour garder tout le réacteur visible.
-    const d = Math.max(9.5, 13.5 / camera.aspect);
-    camera.position.set(.18 * d, .28 * d, .94 * d); controles.update();
+    rendu.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); cadrer();
   };
+  // Clic sur une pastille (sans confondre avec une rotation).
+  const rayon = new THREE.Raycaster(); let appui = null;
+  rendu.domElement.addEventListener('pointerdown', e => appui = [e.clientX, e.clientY]);
+  rendu.domElement.addEventListener('pointerup', e => {
+    if (!appui || Math.hypot(e.clientX - appui[0], e.clientY - appui[1]) > 6) return;
+    const b = rendu.domElement.getBoundingClientRect();
+    rayon.setFromCamera(new THREE.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), camera);
+    const touche = rayon.intersectObjects(engins.filter(x => x.groupe.visible).flatMap(x => x.reperes.map(r => r.sprite)))[0];
+    if (touche) choisir(touche.object.userData);
+  });
   new ResizeObserver(taille).observe(boite);
-  const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  disposer(); peindre();
+  const calme = matchMedia('(prefers-reduced-motion: reduce)').matches, horloge = new THREE.Clock();
   rendu.setAnimationLoop(() => {
-    if (!calme) { corpsBP.rotation.y += .03; corpsHP.rotation.y += .055; }
+    const dt = Math.min(horloge.getDelta(), .05);
+    if (!calme) engins.forEach(e => e.groupe.visible && e.animer(dt, horloge.elapsedTime));
     rendu.render(scene, camera);
   });
 } catch (erreur) {
   console.error(erreur);
-  $('etiquette').textContent = 'La vue 3D n’a pas pu se charger (connexion ou WebGL). Le reste de la page fonctionne.';
+  $('message').textContent = 'La vue 3D n’a pas pu se charger (connexion ou WebGL). Le reste de la page fonctionne.';
 }
 </script>
 </body>
