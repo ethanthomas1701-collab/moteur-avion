@@ -6,192 +6,314 @@
 <title>Combien de vols avant la panne ?</title>
 <link rel="icon" href="data:,">
 <style>
-  :root { --fond:#0e1217; --carte:#171d25; --trait:#2a333f; --texte:#e7ecf2; --doux:#9aa8ba; --a:#3987e5; --b:#d55181; --alerte:#ff5a4d; }
+  :root { --fond:#090d12; --carte:#10161e; --creux:#0c1118; --trait:#222d3a; --texte:#e8edf3; --doux:#95a4b7; --accent:#57c3ff;
+          --ok:#4fbf8b; --veille:#ffb02e; --alerte:#ff6357; color-scheme:dark }
   * { box-sizing:border-box; margin:0; padding:0 }
-  body { background:var(--fond); color:var(--texte); font:15px/1.5 system-ui, sans-serif }
-  main { max-width:1240px; margin:auto; padding:20px 16px 40px }
-  h1 { font-size:clamp(22px,4vw,30px) } h2 { font-size:16px; margin-bottom:6px }
-  .sous, .note { color:var(--doux); max-width:80ch }
-  .lire { display:flex; flex-wrap:wrap; gap:6px 24px; margin-top:8px; font-size:14px; padding-left:18px }
-  .carte { background:var(--carte); border:1px solid var(--trait); border-radius:10px; padding:14px; min-width:0 }
-  .commandes { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; margin:14px 0 }
-  button, select { background:var(--carte); color:var(--texte); border:1px solid var(--trait); border-radius:8px; padding:7px 12px; font:inherit; cursor:pointer; max-width:100% }
-  button[aria-pressed=true] { border-color:var(--texte) }
-  input[type=range] { flex:1; min-width:180px; accent-color:var(--texte) }
-  .pastille { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px }
-  #scene { position:relative; height:clamp(360px,58vw,620px); padding:0; overflow:hidden; background:radial-gradient(ellipse at 50% 45%, #27313f, #12171e 75%) }
-  #scene.double { height:clamp(520px,82vw,880px) }
+  [hidden] { display:none !important }
+  body { background:var(--fond); color:var(--texte); font:14px/1.5 "Segoe UI", system-ui, sans-serif; font-variant-numeric:tabular-nums }
+  ::selection { background:var(--accent); color:#04121c }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px }
+  h1 { font-size:18px; line-height:1.25; text-wrap:balance } h2 { font-size:15px; margin-bottom:8px }
+  svg.i { width:16px; height:16px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
+  button, select { display:inline-flex; align-items:center; justify-content:center; gap:7px; background:var(--carte); color:var(--texte); border:1px solid var(--trait); border-radius:6px; min-height:34px; padding:5px 12px; font:inherit; cursor:pointer; max-width:100%; transition:border-color .16s, background-color .16s }
+  button:hover, select:hover { border-color:#47586c; background:#161e29 }
+  button:active { background:#1c2633 }
+  button:disabled { opacity:.45; cursor:default }
+  button[aria-pressed=true] { border-color:var(--accent); background:#12283a }
+  button.principal { background:var(--accent); border-color:var(--accent); color:#04121c; font-weight:600 }
+  button.principal:hover { background:#86d4ff }
+  .doux { color:var(--doux) }
+  .pastille { display:inline-block; width:9px; height:9px; border-radius:50%; flex:none }
+
+  header { display:flex; flex-wrap:wrap; align-items:center; gap:10px 20px; padding:10px 18px; border-bottom:1px solid var(--trait) }
+  header .titre { margin-right:auto; min-width:240px }
+  header p { color:var(--doux); font-size:13px }
+  .groupe { display:flex; flex-wrap:wrap; gap:6px; align-items:center }
+  .commandes { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px 18px }
+  .commandes label { display:flex; align-items:center; gap:7px; min-width:0 }
+  .commandes .fin { margin-left:auto }
+
+  .poste { display:grid; grid-template-columns:minmax(0,1fr) 340px; grid-template-areas:"scene verdict" "frise verdict"; gap:1px; background:var(--trait); border-block:1px solid var(--trait) }
+  .poste > * { background-color:var(--carte); min-width:0 }
+  #scene { grid-area:scene; position:relative; height:max(400px, calc(100vh - 330px)); overflow:hidden; background:radial-gradient(ellipse at 50% 45%, #1f2a38, var(--creux) 72%) }
+  #scene.double { height:max(620px, calc(100vh - 260px)) }
   #scene canvas { display:block; width:100%; height:100%; touch-action:pan-y; cursor:grab }
   .outils { position:absolute; top:10px; right:10px; display:flex; gap:6px; z-index:2 }
-  .outils button { padding:4px 10px; font-size:13px }
+  .outils button { min-height:30px; padding:2px 10px; font-size:13px; background:#10161ecc }
   .nom3d { position:absolute; left:12px; font-weight:600; font-size:13px; pointer-events:none }
-  #message { position:absolute; left:12px; right:12px; bottom:8px; color:var(--doux); font-size:12px; pointer-events:none }
-  .zones { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px }
-  .zones button { font-size:13px; padding:5px 10px }
-  #explication { margin-top:8px; min-height:3em; color:var(--doux); font-size:14px; max-width:90ch }
-  .grille { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.25fr); gap:14px; margin-top:12px; align-items:start }
-  @media (max-width:860px) { .grille { grid-template-columns:minmax(0,1fr) } }
-  .etats { display:flex; gap:14px; flex-wrap:wrap } .etats > div { flex:1; min-width:150px }
-  .bloque { border:1px solid var(--alerte); border-radius:8px; padding:8px 10px; margin:6px 0 }
-  .chiffre.douteux { color:var(--doux); text-decoration:line-through }
-  .chiffre { font-size:52px; font-weight:700; line-height:1.1; font-variant-numeric:tabular-nums }
-  .alerte { color:var(--alerte) } .doux { color:var(--doux) }
-  #valeurs { margin:8px 0; font-variant-numeric:tabular-nums }
+  #message { position:absolute; left:12px; bottom:8px; right:12px; color:var(--doux); font-size:12px; pointer-events:none }
+  #visite { position:absolute; left:12px; bottom:12px; width:min(380px, calc(100% - 24px)); z-index:3; background:#0f1722f5; border:1px solid var(--accent); border-radius:8px; padding:14px; box-shadow:0 10px 30px #0009 }
+  #visite p { color:#c5d0de; margin:4px 0 12px }
+  #visite .groupe button:last-child { margin-left:auto }
+
+  .verdict { grid-area:verdict; padding:16px; display:flex; flex-direction:column; gap:18px }
+  #etats { display:flex; flex-direction:column; gap:16px }
+  .etat { display:flex; flex-direction:column; gap:7px }
+  .etat + .etat { border-top:1px solid var(--trait); padding-top:16px }
+  .qui { display:flex; align-items:center; gap:8px; color:var(--doux) }
+  .statut { display:flex; align-items:center; gap:10px; border:1px solid var(--c); background:color-mix(in srgb, var(--c) 13%, transparent); border-radius:6px; padding:9px 12px; font-weight:600; font-size:15px }
+  .statut svg { color:var(--c); width:20px; height:20px }
+  .chiffre { display:flex; align-items:baseline; gap:10px }
+  .chiffre b { font-size:64px; line-height:1; letter-spacing:-.03em; font-weight:600 }
+  .chiffre.douteux b { color:var(--doux); text-decoration:line-through }
+  .jauge { position:relative; height:8px; border-radius:4px; background:#1d2733; margin:4px 0 2px }
+  .jauge i { position:absolute; top:0; bottom:0; border-radius:4px; background:var(--k); opacity:.45 }
+  .jauge u { position:absolute; top:-3px; width:3px; height:14px; margin-left:-1.5px; background:var(--texte); border-radius:2px }
+  .echelle { display:flex; justify-content:space-between; font-size:11px; color:var(--doux) }
+  .bloque { font-size:13px; color:#ffd9d5 }
+  .poids { display:grid; grid-template-columns:minmax(0,1fr) 64px 58px; gap:8px; width:100%; border:0; background:none; padding:4px 0; min-height:0; font-size:13px; text-align:left }
+  .poids i { display:block; height:6px; border-radius:3px } .poids span:last-child { text-align:right }
+  button.poids:disabled { opacity:1 }
+
+  .frise { grid-area:frise; padding:10px 16px 8px }
+  .lecture { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center }
+  input[type=range] { flex:1; min-width:160px; accent-color:var(--accent); cursor:pointer }
   canvas.graphe { width:100%; display:block; touch-action:pan-y }
-  table { width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums }
+  .legende { display:flex; flex-wrap:wrap; gap:4px 16px; font-size:12px; color:var(--doux); align-items:center }
+  .legende label { margin-left:auto; display:flex; gap:6px; align-items:center; cursor:pointer }
+
+  .details { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.25fr); gap:32px; padding:26px 18px; align-items:start }
+  .zones { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px }
+  .zones button { font-size:13px; min-height:30px; padding:3px 10px }
+  #explication { color:var(--doux); min-height:4.5em; max-width:70ch; margin-bottom:22px }
+  #valeurs { margin:8px 0 }
+  .defile { overflow-x:auto }
+  table { width:100%; border-collapse:collapse; font-size:13px }
   th { text-align:left; color:var(--doux); font-weight:400; padding:4px 6px }
-  td { padding:5px 6px; border-top:1px solid var(--trait); vertical-align:middle }
-  tr.capteur { cursor:pointer } tr.capteur:hover td, tr.choisi td { background:#222b37 }
-  tr.zone td { color:var(--doux); font-weight:600; padding-top:10px }
-  .poids { display:grid; grid-template-columns:minmax(0,1fr) 90px 64px; gap:8px; align-items:center; width:100%; border:0; background:none; padding:3px 0; font-size:13px; text-align:left }
-  .poids i { display:block; height:8px; border-radius:4px } .poids span:last-child { text-align:right; font-variant-numeric:tabular-nums }
+  td { padding:6px; border-top:1px solid var(--trait); vertical-align:middle }
+  tr.ligne { cursor:pointer } tr.ligne:hover td, tr.choisi td { background:#17212d }
+  tr.zone td { color:var(--doux); font-weight:600; padding-top:12px }
   .num { display:inline-flex; width:24px; height:24px; border-radius:50%; align-items:center; justify-content:center; color:#10141a; font-weight:700; font-size:12px }
-  .val { white-space:nowrap; text-align:right }
-  .val small { display:block; color:var(--doux) }
+  .val { white-space:nowrap; text-align:right } .val small { display:block; color:var(--doux) }
+
+  #flotte { padding:8px 18px 24px; max-width:1100px }
+  .puce { display:inline-flex; align-items:center; gap:7px } .puce svg { color:var(--c) }
+  #flotte td { padding:12px 8px } #flotte .jauge { width:min(280px, 24vw); min-width:110px }
+  footer { padding:16px 18px 30px; border-top:1px solid var(--trait); color:var(--doux); font-size:13px }
+  footer p { max-width:90ch; margin-bottom:6px } footer a { color:var(--accent); text-underline-offset:3px }
+
+  @media (max-width:900px) {
+    .poste { grid-template-columns:minmax(0,1fr); grid-template-areas:"verdict" "scene" "frise" }
+    #scene { height:clamp(360px, 90vw, 600px) } #scene.double { height:clamp(520px, 130vw, 880px) }
+    .details { grid-template-columns:minmax(0,1fr) }
+    #visite { position:fixed; bottom:10px; left:10px; width:calc(100% - 20px) }
+    .commandes .fin { margin-left:0 }
+  }
+  @media (max-width:620px) { .cache-mobile { display:none } #flotte { padding-inline:10px } #flotte td { padding:10px 4px } }
+  @media (prefers-reduced-motion:reduce) { * { transition:none !important } }
 </style>
 </head>
 <body>
+<header>
+  <div class="titre"><h1 data-fr="Combien de vols avant la panne ?" data-en="How many flights before failure?"></h1>
+    <p data-fr="Maintenance prédictive d'un réacteur, sur données simulées de la NASA" data-en="Predictive maintenance of a jet engine, on simulated NASA data"></p></div>
+  <nav class="groupe">
+    <button id="vueMoteur" aria-pressed="true" data-fr="Moteur" data-en="Engine"></button>
+    <button id="vueFlotte" aria-pressed="false" data-fr="Flotte" data-en="Fleet"></button>
+  </nav>
+  <div class="groupe">
+    <button id="guide" class="principal"><svg class="i" viewBox="0 0 24 24"><path d="M7 4l12 8-12 8z"/></svg><span data-fr="Visite guidée" data-en="Guided tour"></span></button>
+    <button id="langue"></button>
+  </div>
+</header>
+
 <main>
-  <h1>Combien de vols avant la panne ?</h1>
-  <p class="sous">Un réacteur s'use vol après vol. Des capteurs mesurent ses températures, pressions et vitesses, et un modèle en déduit le temps qu'il lui reste.</p>
-  <ol class="lire">
-    <li>Faites avancer les vols avec le curseur.</li>
-    <li>Un repère qui passe à l'orange puis au rouge : cette mesure s'éloigne de son niveau de départ.</li>
-    <li>Cliquez un repère pour comprendre ce qu'il mesure.</li>
-  </ol>
-
+<div id="pageMoteur">
   <div class="commandes">
-    <label><i class="pastille" style="background:var(--a)"></i><select id="moteurA" aria-label="Moteur A"></select></label>
-    <button id="comparer" aria-pressed="false">⇄ Comparer deux moteurs</button>
-    <button id="panne" aria-pressed="false">⚠ Simuler un capteur bloqué</button>
-    <label id="choixB" hidden><i class="pastille" style="background:var(--b)"></i><select id="moteurB" aria-label="Moteur B"></select></label>
-  </div>
-  <div class="commandes">
-    <button id="lecture">▶ Lire</button>
-    <input id="vol" type="range" min="1" value="1" aria-label="Numéro du vol">
-    <strong id="numero"></strong>
+    <label><i class="pastille" style="background:#3987e5"></i><select id="moteurA"></select></label>
+    <label id="choixB" hidden><i class="pastille" style="background:#d55181"></i><select id="moteurB"></select></label>
+    <button id="comparer" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M7 7h13l-4-4M17 17H4l4 4"/></svg><span data-fr="Comparer deux moteurs" data-en="Compare two engines"></span></button>
+    <button id="panne" class="fin" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18v.01"/></svg><span data-fr="Simuler un capteur bloqué" data-en="Simulate a stuck sensor"></span></button>
   </div>
 
-  <div class="carte" id="scene">
-    <div class="outils"><button id="plus" aria-label="Zoomer">+</button><button id="moins" aria-label="Dézoomer">−</button><button id="recentrer">Vue d'ensemble</button><button id="air" aria-pressed="true">Flux d'air</button></div>
-    <span class="nom3d" id="nomA" style="top:12px;color:#7db4ff"></span>
-    <span class="nom3d" id="nomB" style="top:52%;color:#ff8fb8"></span>
-    <p id="message">Glissez pour tourner.</p>
-  </div>
-  <div class="zones" id="zones"></div>
-  <p id="explication">Comment marche un réacteur ? L'air entre à gauche, il est comprimé, brûlé avec du carburant, puis les gaz chauds font tourner les turbines avant de sortir à droite. Cliquez une étape.</p>
+  <div class="poste">
+    <div id="scene">
+      <div class="outils">
+        <button id="plus">+</button><button id="moins">−</button>
+        <button id="recentrer" data-fr="Vue d'ensemble" data-en="Reset view"></button>
+        <button id="air" aria-pressed="true" data-fr="Flux d'air" data-en="Airflow"></button>
+      </div>
+      <span class="nom3d" id="nomA" style="top:12px;color:#7db4ff"></span>
+      <span class="nom3d" id="nomB" style="top:52%;color:#ff8fb8"></span>
+      <p id="message" data-fr="Glissez pour tourner. Cliquez un repère pour voir sa mesure." data-en="Drag to rotate. Click a marker to see its reading."></p>
+      <section id="visite" hidden aria-live="polite">
+        <h2 id="etapeTitre"></h2><p id="etapeTexte"></p>
+        <div class="groupe"><button id="avant" data-fr="Précédent" data-en="Back"></button><button id="apres" class="principal"></button><button id="quitter" data-fr="Quitter" data-en="Close"></button></div>
+      </section>
+    </div>
 
-  <div class="grille">
-    <div style="display:grid;gap:14px;min-width:0">
-      <div class="carte etats" id="etats"></div>
-      <div class="carte">
-        <h2>Pourquoi cette estimation ?</h2>
-        <p class="doux" style="font-size:13px">Chaque ligne dit combien de vols le modèle ajoute ou retire à cause d'une mesure. Sur le réacteur, les trois mesures qui retirent le plus sont entourées de pointillés. C'est le raisonnement du modèle, pas la cause de l'usure.</p>
+    <aside class="verdict">
+      <div id="etats"></div>
+      <div>
+        <h2 data-fr="Pourquoi cette estimation ?" data-en="Why this estimate?"></h2>
         <div id="pourquoi"></div>
+        <p class="doux" style="font-size:12px;margin-top:6px" data-fr="Vols ajoutés ou retirés par chaque mesure. C'est le raisonnement du modèle, pas la cause de l'usure." data-en="Flights added or removed by each reading. This is the model's reasoning, not the cause of wear."></p>
       </div>
-      <div class="carte">
-        <h2 id="titreCapteur"></h2>
-        <p class="doux" id="quoi"></p>
-        <div id="valeurs"></div>
-        <canvas class="graphe" id="detail" style="height:130px" aria-label="Évolution de la mesure choisie"></canvas>
+    </aside>
+
+    <div class="frise">
+      <div class="lecture">
+        <button id="lecture"></button>
+        <input id="vol" type="range" min="1" value="1">
+        <strong id="numero"></strong>
       </div>
-      <div class="carte">
-        <h2>Vols restants estimés au fil du temps</h2>
-        <div style="font-size:13px" id="legende"></div>
-        <canvas class="graphe" id="courbe" style="height:210px" aria-label="Estimation du modèle au fil des vols"></canvas>
-        <label style="font-size:14px"><input type="checkbox" id="verite"> Montrer la réalité (pointillés)</label>
-        <p class="doux" id="survol" style="font-size:13px;min-height:1.5em"></p>
-      </div>
-    </div>
-    <div class="carte">
-      <h2>Les 14 mesures</h2>
-      <table id="table"></table>
+      <canvas class="graphe" id="courbe" style="height:120px" role="img"></canvas>
+      <div class="legende"><span id="legende" class="groupe"></span><span id="survol"></span>
+        <label><input type="checkbox" id="verite"><span data-fr="Montrer la réalité (pointillés)" data-en="Show what really happened (dashed)"></span></label></div>
     </div>
   </div>
 
-  <p class="note" style="margin-top:14px">Les valeurs sont lissées sur 10 vols. La couleur compare chaque mesure à sa moyenne des 30 premiers vols du même moteur, en tenant compte du bruit normal du capteur : elle ne dit pas où se trouve la panne. Données simulées par la NASA (C-MAPSS, jeu FD001). Réacteur dessiné pour ce projet, ce n'est pas un modèle réel. Chaque moteur est estimé par un modèle qui ne l'a jamais vu.</p>
+  <div class="details">
+    <div style="min-width:0">
+      <h2 data-fr="Comment marche un réacteur ?" data-en="How does a jet engine work?"></h2>
+      <div class="zones" id="zones"></div>
+      <p id="explication"></p>
+      <h2 id="titreCapteur"></h2>
+      <p class="doux" id="quoi"></p>
+      <div id="valeurs"></div>
+      <canvas class="graphe" id="detail" style="height:150px" role="img"></canvas>
+    </div>
+    <div style="min-width:0">
+      <h2 data-fr="Les 14 mesures" data-en="The 14 readings"></h2>
+      <div class="defile"><table id="table"></table></div>
+    </div>
+  </div>
+</div>
+
+<div id="flotte" hidden>
+  <div class="commandes" style="padding-inline:0">
+    <label for="volFlotte" data-fr="Toute la flotte au vol" data-en="Whole fleet at flight"></label>
+    <input id="volFlotte" type="range" min="30" value="120" style="max-width:420px">
+    <strong id="numeroFlotte"></strong>
+  </div>
+  <p class="doux" style="margin-bottom:12px" data-fr="Les plus urgents en premier. Cliquez un moteur pour l'ouvrir." data-en="Most urgent first. Click an engine to open it."></p>
+  <table id="parc"></table>
+</div>
 </main>
+
+<footer>
+  <p data-fr="Valeurs lissées sur 10 vols. La couleur d'un repère compare la mesure à sa moyenne des 30 premiers vols du même moteur, au regard du bruit normal du capteur : elle ne dit pas où se trouve la panne." data-en="Readings are smoothed over 10 flights. A marker's colour compares the reading with the same engine's average over its first 30 flights, relative to normal sensor noise: it does not locate the fault."></p>
+  <p data-fr="Données simulées par la NASA (C-MAPSS, FD001). Réacteur dessiné pour ce projet, ce n'est pas un modèle réel. Chaque moteur est estimé par un modèle qui ne l'a jamais vu." data-en="Simulated data from NASA (C-MAPSS, FD001). The engine drawing was made for this project and is not a real model. Each engine is estimated by a model that never saw it."></p>
+  <p><a href="https://github.com/ethanthomas1701-collab/moteur-avion" data-fr="Voir le code et la méthode sur GitHub" data-en="Code and method on GitHub"></a></p>
+</footer>
 
 <script src="donnees.js"></script>
 <script src="reacteur.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
-const D = window.DONNEES, $ = id => document.getElementById(id), SEUIL = 10, COULEURS = ['#3987e5', '#d55181'];
-let choisisMoteurs = [D.moteurs[2], D.moteurs[0]], compare = false, vol = 120, choisi = 's11', lecture = null, peindre = () => {};
-let enPanne = false;
-const actifs = () => choisisMoteurs.slice(0, compare ? 2 : 1).map(m => enPanne ? { ...m, ...m.panne, id: m.id, simulee: m.panne } : m);
+const D = window.DONNEES, $ = id => document.getElementById(id), SEUIL = 10, VEILLE = 50, COULEURS = ['#3987e5', '#d55181'];
+let lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'fr';
+const t = (fr, en) => lang === 'en' ? en : fr;
+let choisisMoteurs = [D.moteurs[2], D.moteurs[0]], compare = false, vol = 120, choisi = 's11', lecture = null, peindre = () => {}, enPanne = false, zoneChoisie = null;
+const effectif = m => enPanne ? { ...m, ...m.panne, id: m.id, nom: m.nom, simulee: m.panne } : m;
+const actifs = () => choisisMoteurs.slice(0, compare ? 2 : 1).map(effectif);
 const dureeMax = () => Math.max(...actifs().map(m => m.pred.length));
 const rang = id => D.infos.findIndex(i => i.id === id) + 1;
 
+// Traductions des textes venus des données.
+const EN = {
+  s8:['Fan speed','Rotation speed of the large front fan.'], s13:['Corrected fan speed','The same speed, adjusted to standard air conditions.'],
+  s15:['Bypass ratio','Air going around the core divided by air going through it.'], s2:['Temperature after 1st compressor','Air temperature leaving the low-pressure compressor.'],
+  s9:['Core speed','Rotation speed of the high-pressure shaft.'], s14:['Corrected core speed','The same speed, adjusted to standard air conditions.'],
+  s17:['Bleed air energy','Energy of the air taken from the compressor for other uses.'], s3:['Compressor outlet temperature','Air temperature just before the combustion chamber.'],
+  s7:['Compressor outlet pressure','Total air pressure just before the combustion chamber.'], s11:['Static pressure before combustion','Wall pressure at the same place, without the effect of air speed.'],
+  s12:['Fuel to pressure ratio','Fuel flow divided by the pressure before combustion.'], s20:['Cooling air, HP turbine','Cool air protecting the first turbine from the heat.'],
+  s21:['Cooling air, LP turbine','Cool air protecting the second turbine.'], s4:['Turbine outlet temperature','Gas temperature after the last turbine.'] };
+const DUREES = { 'vie très courte':'very short life', 'vie courte':'short life', 'vie médiane':'median life', 'vie longue':'long life', 'vie très longue':'very long life', 'le pire cas du modèle':'worst case for the model', 'le mieux estimé':'best estimated' };
+const nomCapteur = id => lang === 'en' ? EN[id][0] : D.infos[rang(id) - 1].nom;
+const quoiCapteur = id => lang === 'en' ? EN[id][1] : D.infos[rang(id) - 1].quoi;
+const nomVie = m => lang === 'en' ? DUREES[m.nom] ?? m.nom : m.nom;
+
 const ZONES = [
-  ['fan', 'Soufflante', 'La grande hélice aspire l’air. La plus grosse partie contourne le cœur et fournit l’essentiel de la poussée.', -2.8],
-  ['flux', 'Flux contourné', 'L’air froid qui passe autour du cœur. Le rapport entre cet air et celui du cœur est le taux de dilution.', -1.6],
-  ['bp', 'Compresseur BP', 'Premier étage de compression : l’air commence à être écrasé et s’échauffe.', -1.9],
-  ['hp', 'Compresseur HP', 'Il écrase fortement l’air avant la combustion. C’est la pièce qui s’use dans le jeu de données montré ici.', -.75],
-  ['cc', 'Combustion', 'Le carburant est injecté et brûle en continu : les gaz deviennent très chauds.', .45],
-  ['thp', 'Turbine HP', 'Les gaz chauds la font tourner ; elle entraîne le compresseur haute pression.', 1.08],
-  ['tbp', 'Turbine BP', 'Elle récupère ce qui reste d’énergie pour entraîner la soufflante, puis les gaz sortent par la tuyère.', 1.85]];
+  ['fan', -2.8, ['Soufflante', 'La grande hélice aspire l’air. La plus grosse partie contourne le cœur et fournit l’essentiel de la poussée.'], ['Fan', 'The large fan draws in air. Most of it goes around the core and provides most of the thrust.']],
+  ['flux', -1.6, ['Flux contourné', 'L’air froid qui passe autour du cœur. Le rapport entre cet air et celui du cœur est le taux de dilution.'], ['Bypass flow', 'Cold air flowing around the core. Its ratio to core air is the bypass ratio.']],
+  ['bp', -1.9, ['Compresseur BP', 'Premier étage de compression : l’air commence à être écrasé et s’échauffe.'], ['LP compressor', 'First compression stage: the air starts being squeezed and heats up.']],
+  ['hp', -.75, ['Compresseur HP', 'Il écrase fortement l’air avant la combustion. C’est la pièce qui s’use dans les données montrées ici.'], ['HP compressor', 'It squeezes the air hard before combustion. This is the part that wears out in the data shown here.']],
+  ['cc', .45, ['Combustion', 'Le carburant est injecté et brûle en continu : les gaz deviennent très chauds.'], ['Combustion', 'Fuel is injected and burns continuously: the gas gets very hot.']],
+  ['thp', 1.08, ['Turbine HP', 'Les gaz chauds la font tourner ; elle entraîne le compresseur haute pression.'], ['HP turbine', 'Hot gas spins it; it drives the high-pressure compressor.']],
+  ['tbp', 1.85, ['Turbine BP', 'Elle récupère ce qui reste d’énergie pour entraîner la soufflante, puis les gaz sortent par la tuyère.'], ['LP turbine', 'It recovers the remaining energy to drive the fan, then the gas exits through the nozzle.']]];
+const zoneTexte = z => lang === 'en' ? z[3] : z[2];
 
 const nombre = (v, info) => {
   const d = Math.min(3, Math.max(1, Math.ceil(-Math.log10(info.bruit))));
-  return v.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+  return v.toLocaleString(t('fr-FR', 'en-GB'), { minimumFractionDigits: d, maximumFractionDigits: d });
 };
-// État d'une mesure : valeur, écart depuis le début de vie, et ampleur en multiples du bruit normal.
+// État d'une mesure : valeur, écart depuis le début de vie, ampleur en multiples du bruit normal.
 function mesure(m, info, v = vol) {
   const serie = m.capteurs[info.id], i = Math.min(v, serie.length) - 1;
   const debut = serie.slice(0, Math.min(i + 1, D.fenetre)), base = debut.reduce((s, x) => s + x, 0) / debut.length;
   return { valeur: serie[i], ecart: serie[i] - base, force: Math.abs(serie[i] - base) / info.bruit };
 }
-// Contributions au vol courant, de la plus forte à la plus faible.
 const poids = m => Object.entries(m.poids).map(([id, serie]) => ({ id, v: serie[Math.min(vol, serie.length) - 1] })).sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
 const freins = m => vol < D.fenetre ? [] : poids(m).filter(x => x.id !== 'age' && x.v <= -1).slice(0, 3).map(x => x.id);
+const vols = p => p >= 115 ? '115+' : Math.round(p);
+
+const ICONES = { ok:'<path d="M4 12l5 5L20 6"/>', veille:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>', alerte:'<path d="M12 3l10 18H2zM12 10v5M12 18v.01"/>', attente:'<circle cx="12" cy="12" r="9" stroke-dasharray="3 4"/>' };
+const icone = n => `<svg class="i" viewBox="0 0 24 24">${ICONES[n]}</svg>`;
+// Verdict d'un moteur à un vol donné, partagé par le panneau et la flotte.
+function verdict(m, v) {
+  const fini = v >= m.pred.length, i = Math.min(v, m.pred.length) - 1, bas = m.bas[i], s = m.simulee;
+  const douteux = !fini && !!s && s.alarme !== null && v >= s.alarme;
+  const [cle, icon, teinte, texte] =
+      fini ? ['panne', 'alerte', 'alerte', t('Panne au vol ' + m.pred.length, 'Failed at flight ' + m.pred.length)]
+    : douteux ? ['capteur', 'alerte', 'alerte', t('Capteur à vérifier', 'Check the sensor')]
+    : v < D.fenetre ? ['attente', 'attente', 'doux', t('Observation en cours', 'Still observing')]
+    : bas <= SEUIL ? ['atelier', 'alerte', 'alerte', t('À envoyer à l’atelier', 'Send to the workshop')]
+    : bas < VEILLE ? ['veille', 'veille', 'veille', t('À surveiller', 'Keep an eye on it')]
+    : ['ok', 'ok', 'ok', t('Rien à signaler', 'All clear')];
+  return { fini, douteux, bas, haut: m.haut[i], p: m.pred[i], pret: v >= D.fenetre, cle, icon, couleur: `var(--${teinte})`, texte };
+}
+const jauge = (x, k) => `<div class="jauge" style="--k:${k}"><i style="left:${x.bas / 1.25}%;width:${Math.max(1.5, (x.haut - x.bas) / 1.25)}%"></i><u style="left:${x.p / 1.25}%"></u></div>`;
+
+function etats() {
+  $('etats').innerHTML = actifs().map((m, k) => {
+    const x = verdict(m, vol), s = m.simulee;
+    const avis = !s || x.fini ? '' : x.douteux
+      ? `<p class="bloque" role="status"><strong>${t('Ne vous fiez pas à cette estimation.', 'Do not trust this estimate.')}</strong> ${t(`Le capteur ${rang(s.capteur)} (${nomCapteur(s.capteur).toLowerCase()}) semble bloqué : alarme au vol ${s.alarme}.`, `Sensor ${rang(s.capteur)} (${nomCapteur(s.capteur).toLowerCase()}) looks stuck: alarm at flight ${s.alarme}.`)}</p>`
+      : `<p class="doux">${t('Panne simulée au vol', 'Fault simulated at flight')} ${s.debut}${vol >= s.debut ? t(', pas encore détectée', ', not detected yet') : ''}.</p>`;
+    return `<div class="etat">
+      <div class="qui"><i class="pastille" style="background:${COULEURS[k]}"></i>${t('Moteur', 'Engine')} ${m.id}</div>
+      <div class="statut" style="--c:${x.couleur}">${icone(x.icon)}<span>${x.texte}</span></div>${avis}
+      <div class="chiffre ${x.douteux ? 'douteux' : ''}"><b>${x.fini ? 0 : x.pret ? vols(x.p) : '…'}</b><span class="doux">${x.fini ? t('vol restant', 'flights left') : t('vols restants estimés', 'estimated flights left')}</span></div>
+      ${x.pret && !x.fini ? `${jauge(x, COULEURS[k])}<div class="echelle"><span>0</span><span>125 ${t('vols', 'flights')}</span></div>
+      <div>${t('Fourchette', 'Range')} <strong>${x.bas >= 115 ? '115+' : `${Math.round(x.bas)} ${t('à', 'to')} ${vols(x.haut)}`}</strong> <span class="doux">${t('(juste 8 fois sur 10 environ)', '(right about 8 times in 10)')}</span></div>` : ''}
+      ${$('verite').checked ? `<div class="doux">${t('Réalité', 'Actual')} : ${Math.max(0, m.pred.length - vol)} ${t('vols restants', 'flights left')}</div>` : ''}</div>`;
+  }).join('');
+}
 function pourquoi() {
   const boite = $('pourquoi'); boite.innerHTML = '';
+  if (vol < D.fenetre) { boite.textContent = t('Disponible après 30 vols d’observation.', 'Available after 30 flights of observation.'); return; }
   for (const [k, m] of actifs().entries()) {
-    const titre = document.createElement('div'); titre.style.marginTop = '8px';
-    titre.innerHTML = `<i class="pastille" style="background:${COULEURS[k]}"></i><strong>Moteur ${m.id}</strong> <span class="doux">on part de ${Math.round(m.base)} vols (moyenne)</span>`;
+    const titre = document.createElement('div'); titre.className = 'qui';
+    titre.innerHTML = `<i class="pastille" style="background:${COULEURS[k]}"></i>${t(`Départ : ${Math.round(m.base)} vols en moyenne`, `Starting point: ${Math.round(m.base)} flights on average`)}`;
     boite.append(titre);
-    if (vol < D.fenetre) continue;
     const liste = poids(m), max = Math.max(10, Math.abs(liste[0].v));
-    for (const x of liste.slice(0, compare ? 3 : 5)) {
+    for (const x of liste.slice(0, compare ? 3 : 4)) {
       const b = document.createElement('button'); b.className = 'poids';
-      const nom = x.id === 'age' ? 'Âge du moteur (vols effectués)' : `${rang(x.id)}. ${D.infos[rang(x.id) - 1].nom}`;
-      b.innerHTML = `<span>${nom}</span><span><i style="width:${Math.abs(x.v) / max * 100}%;background:${x.v < 0 ? '#ff6a4d' : '#4fbf8b'}"></i></span><span>${x.v < 0 ? '−' : '+'}${Math.abs(x.v).toFixed(0)} vols</span>`;
-      if (x.id !== 'age') b.onclick = () => choisir(x.id);
+      const nom = x.id === 'age' ? t('Âge du moteur', 'Engine age') : `${rang(x.id)}. ${nomCapteur(x.id)}`;
+      b.innerHTML = `<span>${nom}</span><span><i style="width:${Math.abs(x.v) / max * 100}%;background:${x.v < 0 ? 'var(--alerte)' : 'var(--ok)'}"></i></span><span>${x.v < 0 ? '−' : '+'}${Math.abs(x.v).toFixed(0)} ${t('vols', 'fl.')}</span>`;
+      if (x.id !== 'age') b.onclick = () => choisir(x.id); else b.disabled = true;
       boite.append(b);
     }
   }
 }
 
 const couleur = force => {
-  const t = Math.min(Math.max(force - 1, 0) / 3.5, 1), a = [196,208,222], b = [255,176,46], c = [255,72,62];
-  const [u, v, k] = t < .5 ? [a, b, t * 2] : [b, c, t * 2 - 1];
+  const u0 = Math.min(Math.max(force - 1, 0) / 3.5, 1), a = [196,208,222], b = [255,176,46], c = [255,72,62];
+  const [u, v, k] = u0 < .5 ? [a, b, u0 * 2] : [b, c, u0 * 2 - 1];
   return `rgb(${u.map((x, i) => Math.round(x + (v[i] - x) * k)).join(',')})`;
 };
-const mot = f => f < 1.5 ? 'comme au début' : f < 3 ? 'a bougé' : 'a fortement bougé';
-
-for (const [k, id] of [[0, 'moteurA'], [1, 'moteurB']]) {
-  D.moteurs.forEach((m, i) => $(id).add(new Option(`Moteur ${m.id} : ${m.nom} (${m.pred.length} vols)`, i)));
-  $(id).value = D.moteurs.indexOf(choisisMoteurs[k]);
-  $(id).onchange = e => { stop(); choisisMoteurs[k] = D.moteurs[+e.target.value]; vol = Math.min(vol, dureeMax()); afficher(); };
-}
-$('zones').append(...ZONES.map(([id, nom, texte, x]) => {
-  const b = document.createElement('button'); b.textContent = nom; b.dataset.zone = id;
-  b.onclick = () => { $('explication').textContent = `${nom}. ${texte}`; viser(x); };
-  return b;
-}));
-let viser = () => {};
+const mot = f => f < 1.5 ? t('comme au début', 'as at the start') : f < 3 ? t('a bougé', 'has moved') : t('a fortement bougé', 'has moved a lot');
 
 const lignes = {};
 function construireTable() {
-  const t = $('table'); t.innerHTML = '';
-  const tete = t.insertRow();
-  tete.innerHTML = `<th>Repère</th><th>Ce qui est mesuré</th>` + actifs().map((_, k) => `<th class="val">${compare ? 'Moteur ' + 'AB'[k] : 'Valeur et écart'}</th>`).join('');
-  for (const [zone, nomZone] of ZONES) {
-    const infos = D.infos.filter(i => i.station === zone); if (!infos.length) continue;
-    const titre = t.insertRow(); titre.className = 'zone'; titre.innerHTML = `<td colspan="4">${nomZone}</td>`;
+  const tab = $('table'); tab.innerHTML = '';
+  tab.insertRow().innerHTML = `<th>${t('Repère', 'Marker')}</th><th>${t('Ce qui est mesuré', 'Reading')}</th>` + actifs().map((_, k) => `<th class="val">${compare ? t('Moteur ', 'Engine ') + 'AB'[k] : t('Valeur et écart', 'Value and change')}</th>`).join('');
+  for (const z of ZONES) {
+    const infos = D.infos.filter(i => i.station === z[0]); if (!infos.length) continue;
+    const titre = tab.insertRow(); titre.className = 'zone'; titre.innerHTML = `<td colspan="4">${zoneTexte(z)[0]}</td>`;
     for (const info of infos) {
-      const tr = t.insertRow(); tr.className = 'capteur'; tr.tabIndex = 0;
+      const tr = tab.insertRow(); tr.className = 'ligne'; tr.tabIndex = 0;
       tr.onclick = () => choisir(info.id); tr.onkeydown = e => { if (e.key === 'Enter') choisir(info.id); };
       lignes[info.id] = tr;
     }
@@ -199,102 +321,185 @@ function construireTable() {
 }
 function choisir(id) { choisi = id; afficher(); }
 
-// Graphe commun : axes discrets, une ligne par moteur, curseur sur le vol courant.
+// Graphe commun : une ligne par moteur, curseur sur le vol courant.
 function graphe(id, series, ymin, ymax, reperes, etiquette) {
   const c = $(id), r = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight, n = dureeMax();
+  if (!w) return;
   c.width = w * r; c.height = h * r;
   const g = c.getContext('2d'); g.scale(r, r);
-  const x = v => 52 + (v - 1) / (n - 1) * (w - 62), y = p => h - 18 - (p - ymin) / (ymax - ymin) * (h - 26);
-  g.font = '11px system-ui'; g.fillStyle = '#9aa8ba'; g.strokeStyle = '#2a333f';
+  const x = v => 52 + (v - 1) / (n - 1) * (w - 62), y = p => h - 18 - (p - ymin) / (ymax - ymin || 1) * (h - 26);
+  g.font = '11px "Segoe UI", system-ui'; g.fillStyle = '#95a4b7'; g.strokeStyle = '#222d3a';
   for (const p of reperes) { g.beginPath(); g.moveTo(52, y(p)); g.lineTo(w - 10, y(p)); g.stroke(); g.fillText(etiquette(p), 2, y(p) + 4); }
-  g.fillText('vol 1', 52, h - 4); g.fillText(`vol ${n}`, w - 48, h - 4);
+  g.fillText(t('vol 1', 'flight 1'), 52, h - 4); g.textAlign = 'right'; g.fillText(`${t('vol', 'flight')} ${n}`, w - 10, h - 4); g.textAlign = 'left';
   for (const s of series) {
+    if (s.bas && s.a >= s.de) {
+      g.beginPath();
+      for (let v = s.de; v <= s.a; v++) g.lineTo(x(v), y(s.haut(v)));
+      for (let v = s.a; v >= s.de; v--) g.lineTo(x(v), y(s.bas(v)));
+      g.fillStyle = s.couleur + '38'; g.fill();
+    }
     g.beginPath(); g.setLineDash(s.pointille ? [5, 4] : []); g.strokeStyle = s.couleur; g.lineWidth = s.pointille ? 1.5 : 2;
     for (let v = s.de; v <= s.a; v++) g[v === s.de ? 'moveTo' : 'lineTo'](x(v), y(s.f(v)));
     g.stroke(); g.setLineDash([]);
   }
-  for (const s of series.filter(s => s.bas && s.a >= s.de)) {
-    g.beginPath();
-    for (let v = s.de; v <= s.a; v++) g.lineTo(x(v), y(s.haut(v)));
-    for (let v = s.a; v >= s.de; v--) g.lineTo(x(v), y(s.bas(v)));
-    g.fillStyle = s.couleur + '38'; g.fill();
-  }
-  g.strokeStyle = '#e7ecf2'; g.lineWidth = 1; g.beginPath(); g.moveTo(x(vol), 6); g.lineTo(x(vol), h - 18); g.stroke();
+  g.strokeStyle = '#e8edf3'; g.lineWidth = 1; g.beginPath(); g.moveTo(x(vol), 6); g.lineTo(x(vol), h - 18); g.stroke();
 }
-
 function graphes() {
   const info = D.infos.find(i => i.id === choisi), ms = actifs();
   const toutes = ms.flatMap(m => m.capteurs[choisi]), lo = Math.min(...toutes), hi = Math.max(...toutes);
-  graphe('detail', ms.map((m, k) => ({ couleur: COULEURS[k], de: 1, a: Math.min(vol, m.pred.length), f: v => m.capteurs[choisi][v - 1] })),
-    lo, hi, [lo, hi], p => nombre(p, info));
+  graphe('detail', ms.map((m, k) => ({ couleur: COULEURS[k], de: 1, a: Math.min(vol, m.pred.length), f: v => m.capteurs[choisi][v - 1] })), lo, hi, [lo, hi], p => nombre(p, info));
   const series = ms.map((m, k) => ({ couleur: COULEURS[k], de: D.fenetre, a: Math.min(vol, m.pred.length), f: v => m.pred[v - 1], bas: v => m.bas[v - 1], haut: v => m.haut[v - 1] }));
   if ($('verite').checked) ms.forEach((m, k) => series.push({ couleur: COULEURS[k], pointille: true, de: 1, a: m.pred.length, f: v => Math.min(m.pred.length - v, D.plafond) }));
-  graphe('courbe', series, 0, 130, [0, SEUIL, 50, 125], String);
+  graphe('courbe', series, 0, 130, [SEUIL, VEILLE, 125], String);
+}
+
+function flotte() {
+  const v = +$('volFlotte').value;
+  $('numeroFlotte').textContent = v;
+  const urgence = { panne:0, capteur:1, atelier:2, veille:3, ok:4, attente:5 };
+  const parc = D.moteurs.map((m, i) => ({ m, i, x: verdict(effectif(m), v) })).sort((a, b) => urgence[a.x.cle] - urgence[b.x.cle] || a.x.bas - b.x.bas);
+  const tab = $('parc'); tab.innerHTML = '';
+  tab.insertRow().innerHTML = `<th>${t('Moteur', 'Engine')}</th><th>${t('État', 'Status')}</th><th class="val">${t('Vols restants', 'Flights left')}</th><th class="cache-mobile">${t('Fourchette, de 0 à 125 vols', 'Range, 0 to 125 flights')}</th>`;
+  for (const { m, i, x } of parc) {
+    const tr = tab.insertRow(); tr.className = 'ligne'; tr.tabIndex = 0;
+    tr.innerHTML = `<td><strong>${t('Moteur', 'Engine')} ${m.id}</strong><div class="doux cache-mobile">${nomVie(m)}</div></td>
+      <td><span class="puce" style="--c:${x.couleur}">${icone(x.icon)}${x.texte}</span></td>
+      <td class="val">${x.fini ? 0 : x.douteux ? '?' : vols(x.p)}</td><td class="cache-mobile">${x.fini || x.douteux ? '' : jauge(x, '#57c3ff')}</td>`;
+    const ouvrir = () => { choisisMoteurs[0] = m; $('moteurA').value = i; vol = Math.min(v, m.pred.length); vue(false); };
+    tr.onclick = ouvrir; tr.onkeydown = e => { if (e.key === 'Enter') ouvrir(); };
+  }
+}
+function vue(estFlotte) {
+  stop(); if (estFlotte) fermerVisite();
+  $('flotte').hidden = !estFlotte; $('pageMoteur').hidden = estFlotte;
+  $('vueFlotte').setAttribute('aria-pressed', estFlotte); $('vueMoteur').setAttribute('aria-pressed', !estFlotte);
+  estFlotte ? flotte() : afficher();
 }
 
 function afficher() {
   const n = dureeMax(); vol = Math.min(vol, n);
-  $('vol').max = n; $('vol').value = vol; $('numero').textContent = `Vol ${vol} sur ${n}`;
-  $('etats').innerHTML = actifs().map((m, k) => {
-    const fini = vol >= m.pred.length, pret = vol >= D.fenetre, p = m.pred[Math.min(vol, m.pred.length) - 1];
-    const i = Math.min(vol, m.pred.length) - 1, bas = m.bas[i], alerte = pret && bas <= SEUIL;
-    const s = m.simulee, douteux = s && s.alarme !== null && vol >= s.alarme;
-    const avis = !s ? '' : douteux
-      ? `<div class="bloque" role="status"><strong class="alerte">Ne vous fiez pas à cette estimation.</strong> Le capteur ${rang(s.capteur)} (${D.infos[rang(s.capteur) - 1].nom.toLowerCase()}) semble bloqué : alarme au vol ${s.alarme}.</div>`
-      : `<div class="doux">Panne simulée au vol ${s.debut}${vol >= s.debut ? ', pas encore détectée' : ''}.</div>`;
-    return `<div><div><i class="pastille" style="background:${COULEURS[k]}"></i>Moteur ${m.id} : vols restants estimés</div>${avis}
-      <div class="chiffre ${douteux ? 'douteux' : alerte ? 'alerte' : ''}">${!pret ? '…' : p >= 115 ? '115 +' : Math.round(p)}</div>
-      ${pret ? `<div>Fourchette : <strong>${Math.round(bas)} à ${m.haut[i] >= 115 ? '115 +' : Math.round(m.haut[i])}</strong> <span class="doux">(juste 8 fois sur 10 environ)</span></div>` : ''}
-      <strong class="${alerte ? 'alerte' : ''}">${douteux && !fini ? 'Capteur à vérifier' : fini ? 'Panne atteinte au vol ' + m.pred.length : !pret ? 'Observation des 30 premiers vols'
-        : alerte ? 'À envoyer à l’atelier' : bas < 50 ? 'Usure visible, à surveiller' : 'Rien à signaler'}</strong>
-      ${$('verite').checked ? `<div class="doux">Réalité : ${Math.max(0, m.pred.length - vol)} vols restants</div>` : ''}</div>`;
-  }).join('');
+  $('vol').max = n; $('vol').value = vol; $('numero').textContent = `${t('Vol', 'Flight')} ${vol} ${t('sur', 'of')} ${n}`;
+  etats(); pourquoi();
   for (const info of D.infos) {
     const tr = lignes[info.id], ms = actifs().map(m => mesure(m, info));
-    tr.innerHTML = `<td><span class="num" style="background:${compare ? '#c4d0de' : couleur(ms[0].force)}">${rang(info.id)}</span></td><td>${info.nom}${actifs().some(m => m.simulee && m.simulee.capteur === info.id && m.simulee.alarme !== null && vol >= m.simulee.alarme) ? ' <strong class="alerte">· bloqué ?</strong>' : ''}</td>` +
-      ms.map(x => `<td class="val">${nombre(x.valeur, info)} ${info.unite}<small style="color:${couleur(x.force)}">${x.ecart >= 0 ? '▲ +' : '▼ −'}${nombre(Math.abs(x.ecart), info)}</small></td>`).join('');
+    const bloque = actifs().some(m => m.simulee && m.simulee.capteur === info.id && verdict(m, vol).douteux);
+    tr.innerHTML = `<td><span class="num" style="background:${compare ? '#c4d0de' : couleur(ms[0].force)}">${rang(info.id)}</span></td><td>${nomCapteur(info.id)}${bloque ? ` <strong style="color:var(--alerte)">· ${t('bloqué ?', 'stuck?')}</strong>` : ''}</td>` +
+      ms.map(x => `<td class="val">${nombre(x.valeur, info)} ${info.unite}<small style="color:${couleur(x.force)}">${x.ecart >= 0 ? '+' : '−'}${nombre(Math.abs(x.ecart), info)}</small></td>`).join('');
     tr.classList.toggle('choisi', info.id === choisi);
   }
   const info = D.infos.find(i => i.id === choisi);
-  $('titreCapteur').textContent = `Repère ${rang(info.id)} : ${info.nom} (${info.symbole})`;
-  $('quoi').textContent = `${info.quoi} ${info.tendance === 'varie' ? 'Selon le moteur, elle monte ou descend avec l’usure.' : `Sur ces moteurs, elle ${info.tendance} quand l’usure avance.`}`;
+  $('titreCapteur').textContent = `${t('Repère', 'Marker')} ${rang(info.id)} : ${nomCapteur(info.id)} (${info.symbole})`;
+  $('quoi').textContent = `${quoiCapteur(info.id)} ${info.tendance === 'varie' ? t('Selon le moteur, elle monte ou descend avec l’usure.', 'Depending on the engine, it rises or falls with wear.')
+    : info.tendance === 'monte' ? t('Sur ces moteurs, elle monte quand l’usure avance.', 'On these engines it rises as wear progresses.') : t('Sur ces moteurs, elle descend quand l’usure avance.', 'On these engines it falls as wear progresses.')}`;
   $('valeurs').innerHTML = actifs().map((m, k) => { const x = mesure(m, info);
-    return `<div><i class="pastille" style="background:${COULEURS[k]}"></i>Moteur ${m.id} : <strong>${nombre(x.valeur, info)} ${info.unite}</strong>,
-      ${x.ecart >= 0 ? '+' : '−'}${nombre(Math.abs(x.ecart), info)} depuis le début, <span style="color:${couleur(x.force)}">${mot(x.force)}</span></div>`; }).join('');
-  $('legende').innerHTML = actifs().map((m, k) => `<span style="margin-right:14px"><i class="pastille" style="background:${COULEURS[k]}"></i>Moteur ${m.id}</span>`).join('');
-  $('nomA').textContent = compare ? `A · moteur ${choisisMoteurs[0].id}` : '';
-  $('nomB').textContent = compare ? `B · moteur ${choisisMoteurs[1].id}` : '';
-  pourquoi(); graphes(); peindre();
+    return `<div><i class="pastille" style="background:${COULEURS[k]}"></i> ${t('Moteur', 'Engine')} ${m.id} : <strong>${nombre(x.valeur, info)} ${info.unite}</strong>, ${x.ecart >= 0 ? '+' : '−'}${nombre(Math.abs(x.ecart), info)} ${t('depuis le début', 'since the start')}, <span style="color:${couleur(x.force)}">${mot(x.force)}</span></div>`; }).join('');
+  $('legende').innerHTML = `${t('Vols restants estimés', 'Estimated flights left')} ` + actifs().map((m, k) => `<span><i class="pastille" style="background:${COULEURS[k]}"></i> ${t('Moteur', 'Engine')} ${m.id}</span>`).join('');
+  $('nomA').textContent = compare ? `A · ${t('moteur', 'engine')} ${choisisMoteurs[0].id}` : '';
+  $('nomB').textContent = compare ? `B · ${t('moteur', 'engine')} ${choisisMoteurs[1].id}` : '';
+  graphes(); peindre();
 }
 
-$('courbe').onpointermove = e => {
-  const c = $('courbe'), v = Math.round((e.offsetX - 52) / (c.clientWidth - 62) * (dureeMax() - 1)) + 1;
-  if (v < 1 || v > dureeMax()) return;
-  $('survol').textContent = `Vol ${v} : ` + actifs().map(m => v < D.fenetre || v > m.pred.length ? `moteur ${m.id} sans estimation` : `moteur ${m.id} ≈ ${Math.round(m.pred[v - 1])} vols restants`).join(' · ');
-};
-$('courbe').onclick = e => { stop(); vol = Math.max(1, Math.min(dureeMax(), Math.round((e.offsetX - 52) / ($('courbe').clientWidth - 62) * (dureeMax() - 1)) + 1)); afficher(); };
-function stop() { clearInterval(lecture); lecture = null; $('lecture').textContent = '▶ Lire'; }
+// Visite guidée : quatre moments d'un même moteur, les vols sont lus dans les données.
+const VEDETTE = 2, m0 = D.moteurs[VEDETTE];
+const premier = (serie, limite) => { const i = serie.findIndex((v, k) => k + 1 >= D.fenetre && v < limite); return i < 0 ? serie.length : i + 1; };
+const vUsure = 1 + m0.bas.findIndex((b, i) => i >= D.fenetre && b < VEILLE && m0.pred[i] >= b && m0.pred[i] <= m0.haut[i]), vAtelier = premier(m0.bas, SEUIL + .01);
+const vFin = Math.min(m0.pred.length - 1, m0.panne.debut + 40), dit = Math.round(m0.panne.pred[vFin - 1]), reste = m0.pred.length - vFin;
+const ETAPES = [
+  { vol: 40, titre: ['Un réacteur presque neuf', 'A nearly new engine'], texte: [`Voici le moteur ${m0.id}. 14 mesures le suivent à chaque vol. Le modèle ne voit rien d’inquiétant.`, `This is engine ${m0.id}. 14 readings track it on every flight. The model sees nothing worrying.`] },
+  { vol: vUsure, titre: ['L’usure apparaît', 'Wear shows up'], texte: [`Vol ${vUsure} : des mesures s’éloignent de leur niveau de départ, les repères passent à l’orange. Le moteur est à surveiller.`, `Flight ${vUsure}: readings drift from their starting level and markers turn orange. Keep an eye on this engine.`] },
+  { vol: vAtelier, titre: ['La décision : atelier', 'The decision: workshop'], texte: [`Vol ${vAtelier} : le bas de la fourchette atteint ${SEUIL} vols. On l’envoie à l’atelier. La panne serait arrivée au vol ${m0.pred.length}.`, `Flight ${vAtelier}: the low end of the range reaches ${SEUIL} flights. Send it to the workshop. It would have failed at flight ${m0.pred.length}.`] },
+  { vol: vFin, panne: true, titre: ['Et si un capteur ment ?', 'What if a sensor lies?'], texte: [`Ici, un capteur se fige au vol ${m0.panne.debut}. Le modèle annonce ${dit} vols alors qu’il en reste ${reste}. Le système repère la panne et prévient : ne vous fiez pas à ce chiffre.`, `Here a sensor freezes at flight ${m0.panne.debut}. The model announces ${dit} flights when only ${reste} remain. The system spots the fault and warns: do not trust that number.`] }];
+let etape = -1;
+function montrerEtape() {
+  const e = ETAPES[etape], i = lang === 'en' ? 1 : 0;
+  $('etapeTitre').textContent = e.titre[i]; $('etapeTexte').textContent = e.texte[i];
+  $('avant').disabled = etape === 0; $('apres').textContent = etape === ETAPES.length - 1 ? t('Terminer', 'Done') : `${t('Suivant', 'Next')} (${etape + 1}/${ETAPES.length})`;
+}
+const appuyer = () => $('panne').setAttribute('aria-pressed', enPanne);
+function allerEtape(k) {
+  const e = ETAPES[etape = k];
+  choisisMoteurs[0] = m0; $('moteurA').value = VEDETTE; enPanne = !!e.panne; appuyer();
+  if (e.panne) choisi = m0.panne.capteur;
+  vol = e.vol; $('visite').hidden = false; $('message').hidden = true; montrerEtape(); afficher();
+}
+function fermerVisite() {
+  if (etape < 0) return;
+  etape = -1; $('visite').hidden = true; $('message').hidden = false; enPanne = false; appuyer(); afficher();
+}
+$('guide').onclick = () => { if (!$('flotte').hidden) vue(false); stop(); if (compare) $('comparer').click(); allerEtape(0); $('scene').scrollIntoView({ block: 'nearest' }); };
+$('apres').onclick = () => etape === ETAPES.length - 1 ? fermerVisite() : allerEtape(etape + 1);
+$('avant').onclick = () => allerEtape(etape - 1);
+$('quitter').onclick = fermerVisite;
+
+const PLAY = '<svg class="i" viewBox="0 0 24 24"><path d="M7 4l12 8-12 8z"/></svg>', PAUSE = '<svg class="i" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>';
+function boutonLecture() { $('lecture').innerHTML = lecture ? PAUSE + 'Pause' : PLAY + t('Lire', 'Play'); }
+function stop() { clearInterval(lecture); lecture = null; boutonLecture(); }
 $('lecture').onclick = () => {
   if (lecture) return stop();
   if (vol >= dureeMax()) vol = 1;
-  $('lecture').textContent = '❚❚ Pause';
-  lecture = setInterval(() => { vol++; afficher(); if (vol >= dureeMax()) stop(); }, 80);
+  lecture = setInterval(() => { vol++; afficher(); if (vol >= dureeMax()) stop(); }, 80); boutonLecture();
 };
 $('vol').oninput = e => { stop(); vol = +e.target.value; afficher(); };
+$('volFlotte').max = Math.max(...D.moteurs.map(m => m.pred.length));
+$('volFlotte').value = 120;
+$('volFlotte').oninput = flotte;
 $('verite').onchange = afficher;
 $('panne').onclick = () => {
-  stop(); enPanne = !enPanne; $('panne').setAttribute('aria-pressed', enPanne);
-  if (enPanne) { const s = choisisMoteurs[0].panne; choisi = s.capteur; vol = Math.min(dureeMax(), (s.alarme ?? s.debut) + 8); }
+  stop(); enPanne = !enPanne; appuyer();
+  if (enPanne) { const s = choisisMoteurs[0].panne; choisi = s.capteur; vol = Math.min(choisisMoteurs[0].pred.length - 1, s.debut + 40); }
   afficher();
 };
 let disposer = () => {};
+function distincts() {
+  if (choisisMoteurs[0] !== choisisMoteurs[1]) return;
+  choisisMoteurs[1] = D.moteurs.find(m => m !== choisisMoteurs[0]); $('moteurB').value = D.moteurs.indexOf(choisisMoteurs[1]);
+}
 $('comparer').onclick = () => {
-  compare = !compare; stop();
+  compare = !compare; stop(); distincts();
   $('comparer').setAttribute('aria-pressed', compare); $('choixB').hidden = !compare; $('scene').classList.toggle('double', compare);
   construireTable(); afficher(); disposer();
 };
+for (const [k, id] of [[0, 'moteurA'], [1, 'moteurB']]) {
+  D.moteurs.forEach((m, i) => $(id).add(new Option('', i)));
+  $(id).value = D.moteurs.indexOf(choisisMoteurs[k]);
+  $(id).onchange = e => { stop(); choisisMoteurs[k] = D.moteurs[+e.target.value]; vol = Math.min(vol, dureeMax()); afficher(); };
+}
+const courbe = $('courbe'), volSous = e => Math.round((e.offsetX - 52) / (courbe.clientWidth - 62) * (dureeMax() - 1)) + 1;
+courbe.onpointermove = e => {
+  const v = volSous(e);
+  $('survol').textContent = v < 1 || v > dureeMax() ? '' : `${t('Vol', 'Flight')} ${v} : ` + actifs().map(m => v < D.fenetre || v > m.pred.length ? '…' : `≈ ${Math.round(m.pred[v - 1])}`).join(' · ');
+};
+courbe.onpointerleave = () => $('survol').textContent = '';
+courbe.onclick = e => { stop(); vol = Math.max(1, Math.min(dureeMax(), volSous(e))); afficher(); };
+
+let viser = () => {};
+function expliquerZone() {
+  const z = ZONES.find(z => z[0] === zoneChoisie);
+  $('explication').textContent = z ? zoneTexte(z)[1] : t('L’air entre à gauche, il est comprimé, brûlé avec du carburant, puis les gaz chauds font tourner les turbines avant de sortir à droite. Cliquez une étape pour la voir de près.',
+    'Air enters on the left, is compressed, burned with fuel, then the hot gas spins the turbines before leaving on the right. Click a stage to see it up close.');
+}
+function traduire() {
+  document.documentElement.lang = lang;
+  document.title = t('Combien de vols avant la panne ?', 'How many flights before failure?');
+  document.querySelectorAll('[data-fr]').forEach(e => e.textContent = e.dataset[lang]);
+  $('langue').textContent = t('English', 'Français'); $('langue').lang = t('en', 'fr');
+  for (const id of ['moteurA', 'moteurB']) D.moteurs.forEach((m, i) => $(id).options[i].text = `${t('Moteur', 'Engine')} ${m.id} : ${nomVie(m)} (${m.pred.length} ${t('vols', 'flights')})`);
+  for (const [id, nom] of [['moteurA', t('Moteur A', 'Engine A')], ['moteurB', t('Moteur B', 'Engine B')], ['vol', t('Numéro du vol', 'Flight number')], ['courbe', t('Estimation du modèle au fil des vols', 'Model estimate over flights')],
+    ['detail', t('Évolution de la mesure choisie', 'Selected reading over time')], ['plus', t('Zoomer', 'Zoom in')], ['moins', t('Dézoomer', 'Zoom out')]]) $(id).setAttribute('aria-label', nom);
+  $('zones').replaceChildren(...ZONES.map(z => {
+    const b = document.createElement('button'); b.textContent = zoneTexte(z)[0];
+    b.onclick = () => { zoneChoisie = z[0]; expliquerZone(); viser(z[1]); $('scene').scrollIntoView({ block: 'nearest' }); };
+    return b;
+  }));
+  expliquerZone(); boutonLecture(); construireTable(); afficher();
+  if (etape >= 0) montrerEtape();
+  if (!$('flotte').hidden) flotte();
+}
+$('langue').onclick = () => { lang = t('en', 'fr'); traduire(); };
+$('vueMoteur').onclick = () => vue(false);
+$('vueFlotte').onclick = () => vue(true);
 addEventListener('resize', graphes);
-construireTable(); afficher();
+traduire();
 
 // La 3D est chargée à part : si elle échoue, le reste de la page fonctionne.
 try {
@@ -337,8 +542,8 @@ try {
   const engins = [0, 1].map(() => {
     const r = window.creerReacteur(THREE); scene.add(r.groupe);
     r.reperes = D.infos.map((info, i) => {
-      const [px, pr, x, y] = PLACES[info.id], t = y > 0 ? -Math.PI / 4 : 3 * Math.PI / 4;
-      const point = new THREE.Vector3(px, pr * Math.cos(t), pr * Math.sin(t)), bout = new THREE.Vector3(x, y, 0);
+      const [px, pr, x, y] = PLACES[info.id], a = y > 0 ? -Math.PI / 4 : 3 * Math.PI / 4;
+      const point = new THREE.Vector3(px, pr * Math.cos(a), pr * Math.sin(a)), bout = new THREE.Vector3(x, y, 0);
       const trait = new THREE.Line(new THREE.BufferGeometry().setFromPoints([point, bout]),
         new THREE.LineBasicMaterial({ transparent: true, opacity: .55, depthTest: false }));
       const bille = new THREE.Mesh(new THREE.SphereGeometry(.045, 12, 8), new THREE.MeshBasicMaterial({ depthTest: false, toneMapped: false }));
@@ -349,13 +554,12 @@ try {
     });
     return r;
   });
+  let zoom = 1, cible = 0;
   peindre = () => actifs().forEach((m, k) => engins[k].reperes.forEach(r => {
     const teinte = couleur(mesure(m, r.info).force), actif = r.info.id === choisi;
-    r.sprite.dessiner(teinte, actif, freins(m).includes(r.info.id)); r.sprite.userData = r.info.id; r.sprite.scale.setScalar((actif ? .56 : .4) * (zoom < .8 ? .7 : 1));
+    r.sprite.dessiner(teinte, actif, freins(m).includes(r.info.id)); r.sprite.scale.setScalar((actif ? .56 : .4) * (zoom < .8 ? .7 : 1));
     r.trait.material.color.set(actif ? '#ffffff' : teinte); r.trait.material.opacity = actif ? 1 : .45; r.bille.material.color.set(teinte);
   }));
-
-  let zoom = 1, cible = 0;
   const DIRECTION = new THREE.Vector3(.2, .2, .96).normalize();
   function cadrer(direction = DIRECTION) {
     const demiH = compare ? 5.95 : 2.95, demiL = 4.25, tan = Math.tan(camera.fov * Math.PI / 360);
@@ -374,15 +578,16 @@ try {
   viser = x => { cible = x; zoom = compare ? .65 : .55; cadrer(courante()); };
   $('plus').onclick = () => { zoom = Math.max(.35, zoom * .8); cadrer(courante()); };
   $('moins').onclick = () => { zoom = Math.min(1.5, zoom * 1.25); cadrer(courante()); };
-  $('recentrer').onclick = () => { zoom = 1; cible = 0; cadrer(); };
+  $('recentrer').onclick = () => { zoom = 1; cible = 0; zoneChoisie = null; expliquerZone(); cadrer(); };
   $('air').onclick = () => { const on = !engins[0].flux.visible; engins.forEach(e => e.flux.visible = on); $('air').setAttribute('aria-pressed', on); };
+  const taille = () => {
+    const w = boite.clientWidth, h = boite.clientHeight;
+    if (!w) return;
+    rendu.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); cadrer();
+  };
   disposer = () => {
     engins[0].groupe.position.y = compare ? 2.85 : 0; engins[1].groupe.position.y = -2.85; engins[1].groupe.visible = compare;
     zoom = 1; cible = 0; taille();
-  };
-  const taille = () => {
-    const w = boite.clientWidth, h = boite.clientHeight;
-    rendu.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); cadrer();
   };
   // Clic sur une pastille (sans confondre avec une rotation).
   const rayon = new THREE.Raycaster(); let appui = null;
@@ -394,7 +599,7 @@ try {
     const touche = rayon.intersectObjects(engins.filter(x => x.groupe.visible).flatMap(x => x.reperes.map(r => r.sprite)))[0];
     if (touche) choisir(touche.object.userData);
   });
-  new ResizeObserver(taille).observe(boite);
+  new ResizeObserver(() => { taille(); graphes(); }).observe(boite);
   disposer(); peindre();
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches, horloge = new THREE.Clock();
   rendu.setAnimationLoop(() => {
@@ -404,7 +609,7 @@ try {
   });
 } catch (erreur) {
   console.error(erreur);
-  $('message').textContent = 'La vue 3D n’a pas pu se charger (connexion ou WebGL). Le reste de la page fonctionne.';
+  $('message').textContent = t('La vue 3D n’a pas pu se charger (connexion ou WebGL). Le reste de la page fonctionne.', 'The 3D view could not load (connection or WebGL). The rest of the page works.');
 }
 </script>
 </body>

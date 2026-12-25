@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/ethanthomas1701-collab/moteur-avion/actions/workflows/tests.yml/badge.svg)](https://github.com/ethanthomas1701-collab/moteur-avion/actions/workflows/tests.yml)
 
-Maintenance prédictive de réacteurs sur les données simulées NASA C-MAPSS : estimer les vols restants avant la panne, en tirer une décision de maintenance, et la montrer sur un réacteur écorché en 3D, avec 14 mesures expliquées et la comparaison de deux moteurs (`web/index.html`, à ouvrir dans un navigateur connecté).
+Maintenance prédictive de réacteurs sur les données simulées NASA C-MAPSS : estimer les vols restants avant la panne, en tirer une décision de maintenance, et la montrer sur un réacteur écorché en 3D, avec une visite guidée, une vue de la flotte, la comparaison de deux moteurs et une version anglaise (`web/index.html`, à ouvrir dans un navigateur connecté).
 
 **Démo en ligne : https://moteur-avion.finsight-labs.workers.dev**
 
