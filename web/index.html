@@ -101,6 +101,48 @@
   }
   @media (max-width:620px) { .cache-mobile { display:none } #flotte { padding-inline:10px } #flotte td { padding:10px 4px } }
   @media (prefers-reduced-motion:reduce) { * { transition:none !important } }
+@font-face{font-family:"B612";font-weight:400;font-display:swap;src:url(polices/b612-400-latin.woff2) format("woff2")}@font-face{font-family:"B612";font-weight:700;font-display:swap;src:url(polices/b612-700-latin.woff2) format("woff2")}@font-face{font-family:"B612 Mono";font-weight:400;font-display:swap;src:url(polices/b612-mono-400-latin.woff2) format("woff2")}@font-face{font-family:"B612 Mono";font-weight:700;font-display:swap;src:url(polices/b612-mono-700-latin.woff2) format("woff2")}
+  :root { --fond:#000; --carte:#000; --creux:#000; --trait:#3a3f44; --texte:#fff; --doux:#a9b0b6; --accent:#4fe3ff; --ok:#3ce678; --veille:#ffb02e; --alerte:#ff4a3d }
+  body { font:13px/1.55 "B612", sans-serif }
+  h1,h2 { text-transform:uppercase; letter-spacing:.04em; font-weight:700 } h1 { font-size:16px } h2 { font-size:13px }
+  button, select, #visite, .jauge, .jauge i { border-radius:0 }
+  button:hover, select:hover { background:#111418; border-color:#fff }
+  button[aria-pressed=true] { background:#000; border-color:var(--accent); color:var(--accent) }
+  button.principal { background:#000; color:var(--accent); border-color:var(--accent) } button.principal:hover { background:#062a31 }
+  header { border-bottom:2px solid #fff }
+  #scene { background:#000 } .outils button { background:#000 }
+  .poste { gap:2px; background:#6a7076; border-block:2px solid #6a7076 }
+  #visite { background:#000; border:1px solid var(--accent) } #visite p { color:#fff }
+  .statut { border:0; background:none; border-radius:0; padding:0; color:var(--c); text-transform:uppercase; font:700 19px/1.3 "B612 Mono", monospace }
+  .actions { list-style:none; color:var(--accent); font:400 13px/1.7 "B612 Mono", monospace; text-transform:uppercase }
+  .cadran { width:100%; max-width:290px; align-self:center; font-family:"B612 Mono", monospace }
+  .etat + .etat { border-top:2px solid #6a7076 }
+  tr.ligne:hover td, tr.choisi td { background:#101a1d }
+  .jauge { background:#1c1f22 } .bloque { color:var(--veille) } #numero, .val, .chiffre { font-family:"B612 Mono", monospace }
+
+  :root { --fond:#3a4a59; --carte:#232c35; --creux:#1b232b; --trait:#4c5b69; --texte:#f4f7f9; --doux:#bac6d0; --accent:#6fdcf5; --ok:#5fe39a; --veille:#ffc25c; --alerte:#ff7a6b }
+  header { border:0; padding:14px 18px 4px } header p { color:#d3dce4 }
+  button, select, #visite { border-radius:10px; border-color:#6b7b8a }
+  button, select { background:#2a343e }
+  button:hover, select:hover { background:#35414d; border-color:#c3d0db } button:active { background:#404e5b }
+  button[aria-pressed=true] { background:#1f3f49; border-color:var(--accent); color:var(--accent) }
+  button.principal { background:var(--accent); border-color:var(--accent); color:#07222a } button.principal:hover { background:#a4eafa; border-color:#a4eafa }
+  button.poids { background:none; border:0 } button.poids:hover { background:#2f3a45 }
+  .commandes { padding-block:10px }
+  .poste { gap:12px; background:none; border:0; padding:0 12px }
+  #scene, .verdict, .frise { border-radius:18px; border:1px solid #5a6b7a; box-shadow:0 8px 24px #0f171e59 }
+  #scene { background:radial-gradient(ellipse at 50% 45%, #34424f, #1b232b 75%) }
+  .outils button { background:#2a343ecc }
+  #visite { background:#232c35; border-color:var(--accent); border-radius:14px }
+  .details { gap:12px; padding:12px } .details > div { background:var(--carte); border:1px solid #5a6b7a; border-radius:18px; padding:18px }
+  #flotte { margin:12px; padding:8px 18px 20px; background:var(--carte); border:1px solid #5a6b7a; border-radius:18px }
+  tr.ligne:hover td, tr.choisi td { background:#31414d }
+  .jauge, .jauge i { border-radius:4px } .jauge { background:#3a4753 }
+  .cadran path { stroke-linecap:round }
+  .etat + .etat { border-top:1px solid var(--trait) }
+  footer { border:0; color:#d3dce4 } footer a { color:#b8effc }
+  @media (max-width:620px) { .poste { padding:0 8px; gap:8px } .details { padding:8px } #flotte { margin:8px; padding-inline:10px } }
+
 </style>
 </head>
 <body>
@@ -201,7 +243,7 @@
 <script src="reacteur.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
-const D = window.DONNEES, $ = id => document.getElementById(id), SEUIL = 10, VEILLE = 50, COULEURS = ['#3987e5', '#d55181'];
+const D = window.DONNEES, $ = id => document.getElementById(id), SEUIL = 10, VEILLE = 50, COULEURS = ['#4fe3ff', '#e879f9'];
 let lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'fr';
 const t = (fr, en) => lang === 'en' ? en : fr;
 let choisisMoteurs = [D.moteurs[2], D.moteurs[0]], compare = false, vol = 120, choisi = 's11', lecture = null, peindre = () => {}, enPanne = false, zoneChoisie = null;
@@ -265,6 +307,24 @@ function verdict(m, v) {
 }
 const jauge = (x, k) => `<div class="jauge" style="--k:${k}"><i style="left:${x.bas / 1.25}%;width:${Math.max(1.5, (x.haut - x.bas) / 1.25)}%"></i><u style="left:${x.p / 1.25}%"></u></div>`;
 
+// Cadran moteur : zones rouge (atelier), ambre (à surveiller), verte ; arc blanc = fourchette.
+function cadran(x) {
+  const angle = v => (150 + Math.min(v, 125) / 125 * 240) * Math.PI / 180;
+  const pt = (v, r) => `${150 + r * Math.cos(angle(v))} ${130 + r * Math.sin(angle(v))}`;
+  const arc = (a, b, r, c, l) => `<path d="M${pt(a, r)} A${r} ${r} 0 ${angle(b) - angle(a) > Math.PI ? 1 : 0} 1 ${pt(b, r)}" fill="none" stroke="${c}" stroke-width="${l}"/>`;
+  const actif = x.pret && !x.fini && !x.douteux, teinte = x.douteux ? '#ffb02e' : x.bas <= SEUIL || x.fini ? '#ff4a3d' : x.bas < VEILLE ? '#ffb02e' : '#3ce678';
+  const reperes = [0, 25, 50, 75, 100, 125].map(v => `<path d="M${pt(v, 112)} L${pt(v, 102)}" stroke="#fff" stroke-width="2"/><text x="${150 + 88 * Math.cos(angle(v))}" y="${134 + 88 * Math.sin(angle(v))}" fill="#a9b0b6" font-size="11" text-anchor="middle">${v}</text>`).join('');
+  return `<svg class="cadran" viewBox="0 0 300 210" role="img" aria-label="${x.fini ? 0 : Math.round(x.p)} ${t('vols restants', 'flights left')}">
+    ${arc(0, SEUIL, 112, '#ff4a3d', 6)}${arc(SEUIL, VEILLE, 112, '#ffb02e', 3)}${arc(VEILLE, 125, 112, '#3ce678', 3)}${reperes}
+    ${actif ? arc(Math.min(x.bas, 124), Math.max(x.haut, Math.min(x.bas, 124) + 1), 122, '#fff', 5) : ''}
+    ${actif ? `<path d="M${pt(x.p, 40)} L${pt(x.p, 112)}" stroke="${teinte}" stroke-width="4"/>` : ''}
+    <text x="150" y="146" text-anchor="middle" font-size="46" font-weight="700" fill="${teinte}">${x.fini ? 0 : x.douteux ? 'XX' : x.pret ? vols(x.p) : '--'}</text>
+    <text x="150" y="196" text-anchor="middle" font-size="11" fill="#4fe3ff">${t('VOLS RESTANTS', 'FLIGHTS LEFT')}</text></svg>`;
+}
+const ACTIONS = { ok:[['AUCUNE ACTION'], ['NO ACTION']], attente:[['ATTENDRE LE VOL 30'], ['WAIT FOR FLIGHT 30']],
+  veille:[['SURVEILLER À CHAQUE VOL', 'PRÉVOIR UN CRÉNEAU ATELIER'], ['MONITOR EVERY FLIGHT', 'BOOK A WORKSHOP SLOT']],
+  atelier:[['NE PLUS PROGRAMMER DE VOL', 'DÉPOSER LE MOTEUR'], ['SCHEDULE NO FURTHER FLIGHT', 'REMOVE THE ENGINE']],
+  capteur:[['IGNORER L’ESTIMATION', 'CONTRÔLER LE CAPTEUR'], ['DISREGARD ESTIMATE', 'CHECK THE SENSOR']], panne:[['MOTEUR HORS SERVICE'], ['ENGINE OUT OF SERVICE']] };
 function etats() {
   $('etats').innerHTML = actifs().map((m, k) => {
     const x = verdict(m, vol), s = m.simulee;
@@ -274,9 +334,9 @@ function etats() {
     return `<div class="etat">
       <div class="qui"><i class="pastille" style="background:${COULEURS[k]}"></i>${t('Moteur', 'Engine')} ${m.id}</div>
       <div class="statut" style="--c:${x.couleur}">${icone(x.icon)}<span>${x.texte}</span></div>${avis}
-      <div class="chiffre ${x.douteux ? 'douteux' : ''}"><b>${x.fini ? 0 : x.pret ? vols(x.p) : '…'}</b><span class="doux">${x.fini ? t('vol restant', 'flights left') : t('vols restants estimés', 'estimated flights left')}</span></div>
-      ${x.pret && !x.fini ? `${jauge(x, COULEURS[k])}<div class="echelle"><span>0</span><span>125 ${t('vols', 'flights')}</span></div>
-      <div>${t('Fourchette', 'Range')} <strong>${x.bas >= 115 ? '115+' : `${Math.round(x.bas)} ${t('à', 'to')} ${vols(x.haut)}`}</strong> <span class="doux">${t('(juste 8 fois sur 10 environ)', '(right about 8 times in 10)')}</span></div>` : ''}
+      <ul class="actions">${ACTIONS[x.cle][lang === 'en' ? 1 : 0].map(a => `<li>- ${a}</li>`).join('')}</ul>
+      ${cadran(x)}
+      ${x.pret && !x.fini && !x.douteux ? `<div>${t('Fourchette', 'Range')} <strong>${x.bas >= 115 ? '115+' : `${Math.round(x.bas)} ${t('à', 'to')} ${vols(x.haut)}`}</strong> <span class="doux">${t('(juste 8 fois sur 10 environ)', '(right about 8 times in 10)')}</span></div>` : ''}
       ${$('verite').checked ? `<div class="doux">${t('Réalité', 'Actual')} : ${Math.max(0, m.pred.length - vol)} ${t('vols restants', 'flights left')}</div>` : ''}</div>`;
   }).join('');
 }
@@ -299,7 +359,7 @@ function pourquoi() {
 }
 
 const couleur = force => {
-  const u0 = Math.min(Math.max(force - 1, 0) / 3.5, 1), a = [196,208,222], b = [255,176,46], c = [255,72,62];
+  const u0 = Math.min(Math.max(force - 1, 0) / 3.5, 1), a = [60,230,120], b = [255,176,46], c = [255,74,61];
   const [u, v, k] = u0 < .5 ? [a, b, u0 * 2] : [b, c, u0 * 2 - 1];
   return `rgb(${u.map((x, i) => Math.round(x + (v[i] - x) * k)).join(',')})`;
 };
@@ -328,7 +388,7 @@ function graphe(id, series, ymin, ymax, reperes, etiquette) {
   c.width = w * r; c.height = h * r;
   const g = c.getContext('2d'); g.scale(r, r);
   const x = v => 52 + (v - 1) / (n - 1) * (w - 62), y = p => h - 18 - (p - ymin) / (ymax - ymin || 1) * (h - 26);
-  g.font = '11px "Segoe UI", system-ui'; g.fillStyle = '#95a4b7'; g.strokeStyle = '#222d3a';
+  g.font = '11px "B612 Mono", monospace'; g.fillStyle = '#bac6d0'; g.strokeStyle = '#46535f';
   for (const p of reperes) { g.beginPath(); g.moveTo(52, y(p)); g.lineTo(w - 10, y(p)); g.stroke(); g.fillText(etiquette(p), 2, y(p) + 4); }
   g.fillText(t('vol 1', 'flight 1'), 52, h - 4); g.textAlign = 'right'; g.fillText(`${t('vol', 'flight')} ${n}`, w - 10, h - 4); g.textAlign = 'left';
   for (const s of series) {
@@ -364,7 +424,7 @@ function flotte() {
     const tr = tab.insertRow(); tr.className = 'ligne'; tr.tabIndex = 0;
     tr.innerHTML = `<td><strong>${t('Moteur', 'Engine')} ${m.id}</strong><div class="doux cache-mobile">${nomVie(m)}</div></td>
       <td><span class="puce" style="--c:${x.couleur}">${icone(x.icon)}${x.texte}</span></td>
-      <td class="val">${x.fini ? 0 : x.douteux ? '?' : vols(x.p)}</td><td class="cache-mobile">${x.fini || x.douteux ? '' : jauge(x, '#57c3ff')}</td>`;
+      <td class="val">${x.fini ? 0 : x.douteux ? '?' : vols(x.p)}</td><td class="cache-mobile">${x.fini || x.douteux ? '' : jauge(x, '#4fe3ff')}</td>`;
     const ouvrir = () => { choisisMoteurs[0] = m; $('moteurA').value = i; vol = Math.min(v, m.pred.length); vue(false); };
     tr.onclick = ouvrir; tr.onkeydown = e => { if (e.key === 'Enter') ouvrir(); };
   }
@@ -562,7 +622,7 @@ try {
   }));
   const DIRECTION = new THREE.Vector3(.2, .2, .96).normalize();
   function cadrer(direction = DIRECTION) {
-    const demiH = compare ? 5.95 : 2.95, demiL = 4.25, tan = Math.tan(camera.fov * Math.PI / 360);
+    const demiH = compare ? 5.95 : 3.25, demiL = 4.25, tan = Math.tan(camera.fov * Math.PI / 360);
     const d = Math.max(demiH / tan, demiL / (tan * camera.aspect)) * zoom;
     controles.target.set(cible, 0, 0);
     camera.position.copy(direction).multiplyScalar(d).add(controles.target);
