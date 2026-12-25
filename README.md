@@ -2,6 +2,8 @@
 
 Maintenance prédictive de réacteurs sur les données simulées NASA C-MAPSS : estimer les vols restants avant la panne, en tirer une décision de maintenance, et la montrer sur un réacteur écorché en 3D, avec 14 mesures expliquées et la comparaison de deux moteurs (`web/index.html`, à ouvrir dans un navigateur connecté).
 
+**Démo en ligne : https://moteur-avion.finsight-labs.workers.dev**
+
 ## Résultats
 
 Erreur typique (RMSE, en vols) sur les moteurs de test. Cible et vérité plafonnées à 125 ; entre parenthèses, contre la vérité non plafonnée.
