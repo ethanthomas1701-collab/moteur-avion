@@ -34,10 +34,11 @@ def apprendre(train: pd.DataFrame, jeu: str):
     return predire
 
 
-def validation(train: pd.DataFrame, jeu: str):
+def validation(train: pd.DataFrame, jeu: str, parc: pd.DataFrame | None = None):
+    parc = train if parc is None else parc
     bas, haut = np.zeros(len(train)), np.zeros(len(train))
     for appr, val in evaluation.plis(train["moteur"]):
-        bas[val], haut[val] = apprendre(train.iloc[appr], jeu)(train.iloc[val])
+        bas[val], haut[val] = apprendre(train.iloc[appr], jeu)(parc.iloc[val])
     return bas, haut
 
 
@@ -59,15 +60,16 @@ def mesurer(vrai, bas, haut) -> dict:
             "trop_optimiste": float(np.mean(vrai < bas)), "largeur": float(np.mean(haut - bas))}
 
 
-def validation_calibree(train: pd.DataFrame, jeu: str):
+def validation_calibree(train: pd.DataFrame, jeu: str, parc: pd.DataFrame | None = None):
     """Fourchettes de validation. La marge d'un groupe de moteurs est calibrée sur les autres."""
     bas, haut = validation(train, jeu)
+    pb, ph = (bas, haut) if parc is None else validation(train, jeu, parc)
     coupes = evaluation.points_de_coupe(train)
     y = variables.vols_restants(train).to_numpy()
-    a, b = bas.copy(), haut.copy()
+    a, b = pb.copy(), ph.copy()
     for appr, val in evaluation.plis(train["moteur"], graine=3):
         cal = np.intersect1d(appr, coupes)
-        a[val], b[val] = borner(bas[val], haut[val], correction(bas[cal], haut[cal], y[cal]))
+        a[val], b[val] = borner(pb[val], ph[val], correction(bas[cal], haut[cal], y[cal]))
     return a, b, correction(bas[coupes], haut[coupes], y[coupes])
 
 

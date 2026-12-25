@@ -6,7 +6,9 @@ import json
 
 import numpy as np
 
-from . import donnees, evaluation, explication, incertitude, modeles, variables
+from . import donnees, evaluation, explication, incertitude, modeles, surveillance, variables
+
+CAPTEUR_EN_PANNE = "s4"  # parmi ceux dont le blocage gêne le plus le modèle (fiche 7)
 
 # Table 2 de Saxena et al. (2008) : (capteur, symbole, nom courant, ce qu'il mesure,
 # station du réacteur, unité, conversion depuis l'unité impériale)
@@ -58,17 +60,44 @@ def main() -> None:
         tendance = "monte" if monte >= .9 else "descend" if monte <= .1 else "varie"
         infos.append({"id": c, "symbole": symbole, "nom": nom, "quoi": quoi, "station": station,
                       "unite": unite, "bruit": bruit, "tendance": tendance})
+    # Panne simulée : le capteur se fige à 60 % de la vie de chaque moteur montré.
+    debut = {m: max(evaluation.FENETRE_MIN, int(0.6 * duree[m])) for m in choix}
+    panne = train.copy()
+    for m in choix:
+        ou = train.moteur == m
+        panne.loc[ou, CAPTEUR_EN_PANNE] = surveillance.panne(train[ou], CAPTEUR_EN_PANNE, debut[m])[CAPTEUR_EN_PANNE]
+    pred_p = modeles.validation("boosting", train, "FD001", panne)
+    bas_p, haut_p, _ = incertitude.validation_calibree(train, "FD001", panne)
+    contrib_p, _ = explication.contributions(train, "FD001", panne)
+    alarme = {}
+    for appr, val in evaluation.plis(train["moteur"]):
+        garde = surveillance.Surveillant(1).fit(train.iloc[appr])
+        bloque = garde.bloques(panne.iloc[val])[CAPTEUR_EN_PANNE]
+        for m, serie in bloque.groupby(panne.iloc[val].moteur):
+            if m in choix:
+                apres = serie.to_numpy()[debut[m] - 1:]
+                alarme[m] = debut[m] + int(apres.argmax()) if apres.any() else None
+
+    def arrondi(v):
+        return [round(float(p), 1) for p in v]
+
+    def lisse(tableau, masque):
+        return {c: [round(float(x), 4) for x in conv(tableau.loc[masque, c].astype(float)).rolling(10, min_periods=1).mean()]
+                for c, *_, conv in INFOS}
+
     moteurs = []
     for m, nom in choix.items():
         masque = (train.moteur == m).to_numpy()
-        valeurs = {c: conv(train.loc[masque, c].astype(float)).rolling(10, min_periods=1).mean()
-                   for c, *_, conv in INFOS}
-        moteurs.append({"id": m, "nom": nom, "pred": [round(float(p), 1) for p in pred[masque]],
-                        "bas": [round(float(p), 1) for p in bas[masque]],
-                        "haut": [round(float(p), 1) for p in haut[masque]],
+        moteurs.append({"id": m, "nom": nom, "pred": arrondi(pred[masque]),
+                        "bas": arrondi(bas[masque]), "haut": arrondi(haut[masque]),
                         "base": round(float(bases[masque][0]), 1),
                         "poids": {c: [round(float(x), 1) for x in contrib.loc[masque, c]] for c in contrib},
-                        "capteurs": {c: [round(float(x), 4) for x in v] for c, v in valeurs.items()}})
+                        "capteurs": lisse(train, masque),
+                        "panne": {"capteur": CAPTEUR_EN_PANNE, "debut": debut[m], "alarme": alarme[m],
+                                  "pred": arrondi(pred_p[masque]), "bas": arrondi(bas_p[masque]),
+                                  "haut": arrondi(haut_p[masque]),
+                                  "poids": {c: arrondi(contrib_p.loc[masque, c]) for c in contrib_p},
+                                  "capteurs": lisse(panne, masque)}})
     sortie = {"plafond": variables.PLAFOND, "fenetre": evaluation.FENETRE_MIN,
               "infos": infos, "moteurs": moteurs}
     chemin = donnees.RACINE / "web" / "donnees.js"

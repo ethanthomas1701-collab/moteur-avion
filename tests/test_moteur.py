@@ -72,3 +72,31 @@ def test_contributions_regroupees_par_capteur():
 def test_capteur_fige_garde_sa_premiere_mesure():
     from moteur import robustesse
     assert robustesse.figer(faux_parc(), "s21")["s21"].eq(1.0).all()
+
+
+def parc_mesure(valeurs, moteur=1, reglage=0.0):
+    """Un moteur dont le capteur s21 prend les valeurs données."""
+    parc = faux_parc((len(valeurs),))
+    parc["moteur"], parc["s21"], parc["reglage_1"] = moteur, [float(v) for v in valeurs], reglage
+    return parc
+
+
+def test_capteur_bloque_signale_seulement_au_dela_du_jamais_vu():
+    from moteur.surveillance import Surveillant
+    garde = Surveillant(1).fit(parc_mesure([1, 2, 2, 2, 3, 4]))  # au plus 3 fois de suite
+    alarme = garde.bloques(parc_mesure([5, 7, 7, 7, 7, 8]))["s21"]
+    assert alarme.tolist() == [False, False, False, False, True, False]
+
+
+def test_blocage_ne_passe_pas_d_un_moteur_au_suivant():
+    from moteur.surveillance import Surveillant
+    garde = Surveillant(1).fit(parc_mesure([1, 2, 2, 3]))
+    deux = pd.concat([parc_mesure([5, 9]), parc_mesure([9, 9], moteur=2)], ignore_index=True)
+    assert not garde.bloques(deux)["s21"].any()
+
+
+def test_conditions_de_vol_jamais_vues():
+    from moteur.surveillance import Surveillant
+    garde = Surveillant(1).fit(parc_mesure([1, 2, 3], reglage=0.0))
+    assert not garde.inconnues(parc_mesure([1, 2], reglage=0.0)).any()
+    assert garde.inconnues(parc_mesure([1, 2], reglage=35.0)).all()

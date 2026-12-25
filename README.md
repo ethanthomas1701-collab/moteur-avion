@@ -1,8 +1,12 @@
 # Combien de vols avant la panne ?
 
+[![Tests](https://github.com/ethanthomas1701-collab/moteur-avion/actions/workflows/tests.yml/badge.svg)](https://github.com/ethanthomas1701-collab/moteur-avion/actions/workflows/tests.yml)
+
 Maintenance prédictive de réacteurs sur les données simulées NASA C-MAPSS : estimer les vols restants avant la panne, en tirer une décision de maintenance, et la montrer sur un réacteur écorché en 3D, avec 14 mesures expliquées et la comparaison de deux moteurs (`web/index.html`, à ouvrir dans un navigateur connecté).
 
 **Démo en ligne : https://moteur-avion.finsight-labs.workers.dev**
+
+[![Le réacteur au fil des vols : les repères passent à l'orange quand les mesures s'éloignent de leur niveau de départ](docs/demo.gif)](https://moteur-avion.finsight-labs.workers.dev)
 
 ## Résultats
 
@@ -26,6 +30,7 @@ Erreur typique (RMSE, en vols) sur les moteurs de test. Cible et vérité plafon
 - **Fourchette à 80 %** (quantiles + correction conforme) : couverture sur le test de 76 à 88 %, largeur d'environ 33 vols. Alerter sur la borne basse (10 vols) évite toute panne sur les 100 moteurs de FD001 avec 17 vols non utilisés par moteur, contre 27 avec l'estimation seule (validation, coûts hypothétiques).
 - **Explications** (SHAP) : la page montre ce que chaque mesure ajoute ou retire à l'estimation.
 - **Robustesse** (FD001, validation) : un capteur bloqué fait passer l'erreur de 13,2 à 14,7 vols en moyenne ; sur des conditions de vol jamais apprises elle monte à 38,4. Détail : `docs/fiches/7-robustesse.md`.
+- **Surveillance des capteurs** (FD001, moteurs non appris) : les blocages simulés sont tous détectés, délai médian de 3 vols, avec une fausse alarme sur 3 moteurs sains sur 100. Elle signale aussi 85 % des vols de FD002 comme des conditions inconnues. Elle ne voit ni un capteur décalé ou bruité, ni un nouveau type de panne (FD003). La démo permet de simuler un capteur bloqué.
 
 Ces ajouts ont été choisis après une première lecture du test par les modèles de base ; leurs réglages ont été fixés avant d'être mesurés dessus.
 
@@ -41,13 +46,14 @@ python -m venv .venv
 .venv\Scripts\python -m moteur.decision
 .venv\Scripts\python -m moteur.explication
 .venv\Scripts\python -m moteur.robustesse
+.venv\Scripts\python -m moteur.surveillance
 .venv\Scripts\python -m moteur.export
 ```
 
 Les données (12 Mo) sont téléchargées et vérifiées automatiquement. Le réseau demande en plus PyTorch : `pip install torch`, puis `python -m moteur.reseau`.
 
 ## Limites
-Données simulées ; fourchette valable en moyenne, pas moteur par moteur ; détection des capteurs en panne non programmée ; seuil de décision choisi et évalué sur les mêmes moteurs d'entraînement ; la 3D ne localise pas la panne.
+Données simulées ; fourchette valable en moyenne, pas moteur par moteur ; seuls les capteurs figés et les conditions inconnues sont détectés ; seuil de décision choisi et évalué sur les mêmes moteurs d'entraînement ; la 3D ne localise pas la panne.
 
 ## English summary
 Remaining-useful-life prediction for turbofan engines on the simulated NASA C-MAPSS dataset. Gradient boosting on rolling-window features, selected by engine-wise cross-validation, reaches 11.8 to 14.2 cycles test RMSE with RUL capped at 125 (13.1 to 26.4 against uncapped truth). Predictions come with conformalized 80% intervals, SHAP explanations and a sensor-failure study. A small CNN did worse in validation and was dropped. Includes a cost-based maintenance rule and a 3D web demo.

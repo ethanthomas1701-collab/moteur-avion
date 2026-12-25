@@ -39,11 +39,12 @@ def apprendre(nom: str, train: pd.DataFrame, jeu: str):
                               0, variables.PLAFOND)
 
 
-def validation(nom: str, train: pd.DataFrame, jeu: str) -> np.ndarray:
+def validation(nom: str, train: pd.DataFrame, jeu: str, parc: pd.DataFrame | None = None) -> np.ndarray:
     """Prédiction de chaque vol par un modèle qui n'a jamais vu ce moteur."""
+    parc = train if parc is None else parc
     pred = np.zeros(len(train))
     for appr, val in evaluation.plis(train["moteur"]):
-        pred[val] = apprendre(nom, train.iloc[appr], jeu)(train.iloc[val])
+        pred[val] = apprendre(nom, train.iloc[appr], jeu)(parc.iloc[val])
     return pred
 
 

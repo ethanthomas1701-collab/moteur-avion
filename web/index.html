@@ -32,6 +32,8 @@
   .grille { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.25fr); gap:14px; margin-top:12px; align-items:start }
   @media (max-width:860px) { .grille { grid-template-columns:minmax(0,1fr) } }
   .etats { display:flex; gap:14px; flex-wrap:wrap } .etats > div { flex:1; min-width:150px }
+  .bloque { border:1px solid var(--alerte); border-radius:8px; padding:8px 10px; margin:6px 0 }
+  .chiffre.douteux { color:var(--doux); text-decoration:line-through }
   .chiffre { font-size:52px; font-weight:700; line-height:1.1; font-variant-numeric:tabular-nums }
   .alerte { color:var(--alerte) } .doux { color:var(--doux) }
   #valeurs { margin:8px 0; font-variant-numeric:tabular-nums }
@@ -61,6 +63,7 @@
   <div class="commandes">
     <label><i class="pastille" style="background:var(--a)"></i><select id="moteurA" aria-label="Moteur A"></select></label>
     <button id="comparer" aria-pressed="false">⇄ Comparer deux moteurs</button>
+    <button id="panne" aria-pressed="false">⚠ Simuler un capteur bloqué</button>
     <label id="choixB" hidden><i class="pastille" style="background:var(--b)"></i><select id="moteurB" aria-label="Moteur B"></select></label>
   </div>
   <div class="commandes">
@@ -115,7 +118,8 @@
 <script type="module">
 const D = window.DONNEES, $ = id => document.getElementById(id), SEUIL = 10, COULEURS = ['#3987e5', '#d55181'];
 let choisisMoteurs = [D.moteurs[2], D.moteurs[0]], compare = false, vol = 120, choisi = 's11', lecture = null, peindre = () => {};
-const actifs = () => choisisMoteurs.slice(0, compare ? 2 : 1);
+let enPanne = false;
+const actifs = () => choisisMoteurs.slice(0, compare ? 2 : 1).map(m => enPanne ? { ...m, ...m.panne, id: m.id, simulee: m.panne } : m);
 const dureeMax = () => Math.max(...actifs().map(m => m.pred.length));
 const rang = id => D.infos.findIndex(i => i.id === id) + 1;
 
@@ -234,16 +238,20 @@ function afficher() {
   $('etats').innerHTML = actifs().map((m, k) => {
     const fini = vol >= m.pred.length, pret = vol >= D.fenetre, p = m.pred[Math.min(vol, m.pred.length) - 1];
     const i = Math.min(vol, m.pred.length) - 1, bas = m.bas[i], alerte = pret && bas <= SEUIL;
-    return `<div><div><i class="pastille" style="background:${COULEURS[k]}"></i>Moteur ${m.id} : vols restants estimés</div>
-      <div class="chiffre ${alerte ? 'alerte' : ''}">${!pret ? '…' : p >= 115 ? '115 +' : Math.round(p)}</div>
+    const s = m.simulee, douteux = s && s.alarme !== null && vol >= s.alarme;
+    const avis = !s ? '' : douteux
+      ? `<div class="bloque" role="status"><strong class="alerte">Ne vous fiez pas à cette estimation.</strong> Le capteur ${rang(s.capteur)} (${D.infos[rang(s.capteur) - 1].nom.toLowerCase()}) semble bloqué : alarme au vol ${s.alarme}.</div>`
+      : `<div class="doux">Panne simulée au vol ${s.debut}${vol >= s.debut ? ', pas encore détectée' : ''}.</div>`;
+    return `<div><div><i class="pastille" style="background:${COULEURS[k]}"></i>Moteur ${m.id} : vols restants estimés</div>${avis}
+      <div class="chiffre ${douteux ? 'douteux' : alerte ? 'alerte' : ''}">${!pret ? '…' : p >= 115 ? '115 +' : Math.round(p)}</div>
       ${pret ? `<div>Fourchette : <strong>${Math.round(bas)} à ${m.haut[i] >= 115 ? '115 +' : Math.round(m.haut[i])}</strong> <span class="doux">(juste 8 fois sur 10 environ)</span></div>` : ''}
-      <strong class="${alerte ? 'alerte' : ''}">${fini ? 'Panne atteinte au vol ' + m.pred.length : !pret ? 'Observation des 30 premiers vols'
+      <strong class="${alerte ? 'alerte' : ''}">${douteux && !fini ? 'Capteur à vérifier' : fini ? 'Panne atteinte au vol ' + m.pred.length : !pret ? 'Observation des 30 premiers vols'
         : alerte ? 'À envoyer à l’atelier' : bas < 50 ? 'Usure visible, à surveiller' : 'Rien à signaler'}</strong>
       ${$('verite').checked ? `<div class="doux">Réalité : ${Math.max(0, m.pred.length - vol)} vols restants</div>` : ''}</div>`;
   }).join('');
   for (const info of D.infos) {
     const tr = lignes[info.id], ms = actifs().map(m => mesure(m, info));
-    tr.innerHTML = `<td><span class="num" style="background:${compare ? '#c4d0de' : couleur(ms[0].force)}">${rang(info.id)}</span></td><td>${info.nom}</td>` +
+    tr.innerHTML = `<td><span class="num" style="background:${compare ? '#c4d0de' : couleur(ms[0].force)}">${rang(info.id)}</span></td><td>${info.nom}${actifs().some(m => m.simulee && m.simulee.capteur === info.id && m.simulee.alarme !== null && vol >= m.simulee.alarme) ? ' <strong class="alerte">· bloqué ?</strong>' : ''}</td>` +
       ms.map(x => `<td class="val">${nombre(x.valeur, info)} ${info.unite}<small style="color:${couleur(x.force)}">${x.ecart >= 0 ? '▲ +' : '▼ −'}${nombre(Math.abs(x.ecart), info)}</small></td>`).join('');
     tr.classList.toggle('choisi', info.id === choisi);
   }
@@ -274,6 +282,11 @@ $('lecture').onclick = () => {
 };
 $('vol').oninput = e => { stop(); vol = +e.target.value; afficher(); };
 $('verite').onchange = afficher;
+$('panne').onclick = () => {
+  stop(); enPanne = !enPanne; $('panne').setAttribute('aria-pressed', enPanne);
+  if (enPanne) { const s = choisisMoteurs[0].panne; choisi = s.capteur; vol = Math.min(dureeMax(), (s.alarme ?? s.debut) + 8); }
+  afficher();
+};
 let disposer = () => {};
 $('comparer').onclick = () => {
   compare = !compare; stop();

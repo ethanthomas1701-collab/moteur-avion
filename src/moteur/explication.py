@@ -17,15 +17,16 @@ def regrouper(valeurs: np.ndarray, colonnes) -> pd.DataFrame:
     return pd.DataFrame(valeurs, columns=noms).T.groupby(level=0).sum().T
 
 
-def contributions(train: pd.DataFrame, jeu: str):
+def contributions(train: pd.DataFrame, jeu: str, parc: pd.DataFrame | None = None):
     """Pour chaque vol, expliqué par un modèle qui n'a jamais vu ce moteur."""
+    parc = train if parc is None else parc
     blocs, bases = [], np.zeros(len(train))
     for appr, val in evaluation.plis(train["moteur"]):
         appris = train.iloc[appr]
         norm = variables.Normaliseur(regimes(jeu)).fit(appris)
         modele = MODELES["boosting"]().fit(variables.resumer(norm.transform(appris)),
                                            variables.vols_restants(appris))
-        x = variables.resumer(norm.transform(train.iloc[val]))
+        x = variables.resumer(norm.transform(parc.iloc[val]))
         explicateur = shap.TreeExplainer(modele)
         valeurs = explicateur.shap_values(x)
         base = float(np.ravel(explicateur.expected_value)[0])
