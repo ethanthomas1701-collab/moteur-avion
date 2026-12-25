@@ -6,7 +6,7 @@ Maintenance prédictive de réacteurs sur les données simulées NASA C-MAPSS : 
 
 **Démo en ligne : https://moteur-avion.finsight-labs.workers.dev**
 
-[![Le réacteur au fil des vols : les repères passent à l'orange quand les mesures s'éloignent de leur niveau de départ](docs/demo.gif)](https://moteur-avion.finsight-labs.workers.dev)
+[![Le réacteur au fil des vols : les repères passent à l'orange quand les mesures s'éloignent de leur niveau de départ, le cadran descend](docs/demo.gif)](https://moteur-avion.finsight-labs.workers.dev)
 
 ## Résultats
 
